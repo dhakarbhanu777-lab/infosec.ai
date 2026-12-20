@@ -105,7 +105,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
  <p>InfoSec AI पर हिंदी या English में सवाल पूछें, AI chat से मदद लें और उपलब्ध free usage quota के दौरान Realistic, Anime, 3D, Watercolor और अन्य styles में AI images बनाएं। Free usage की सीमा provider के नियमों के अनुसार लागू होती है।</p>
 </section>
 <main>
- <div id="imageInfo">Image mode में Cloudflare Workers AI का FLUX.1 schnell मॉडल इस्तेमाल होगा। Free plan की रोज़ की सीमा लागू है।</div>
+ <div id="imageInfo">अपनी कल्पना को तस्वीर में बदलें। बस उसका वर्णन लिखें और “बनाएं” दबाएं।</div>
  <div id="imageControls" hidden>
   <label for="imageStyle">Art Style:</label>
   <select id="imageStyle">
@@ -525,7 +525,7 @@ function setMode(nextMode) {
     : "अपना सवाल लिखें...";
   send.textContent = isImage ? "बनाएं" : "Send";
   imageInfo.textContent = isImage
-    ? "Free plan की daily limit लागू है। Limit खत्म होने पर generation रुक जाएगी; कोई paid image API इस्तेमाल नहीं होगी।"
+    ? "अपनी कल्पना को तस्वीर में बदलें। बस उसका वर्णन लिखें और “बनाएं” दबाएं।"
     : "Chat mode: पिछली बातचीत इस Browser में सेव होती है।";
   statusText.textContent = isImage
     ? "Style चुनें, तस्वीर का विवरण लिखें और 'बनाएं' दबाएँ।"
