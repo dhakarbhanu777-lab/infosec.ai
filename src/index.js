@@ -187,12 +187,11 @@ async function handleManifest(env) {
     theme_color: settings.primaryColor,
     lang: "hi",
     icons: [
-      { src: "/app-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/app-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+      { src: "/infosec-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }
     ],
     shortcuts: [
-      { name: "New AI Chat", short_name: "Chat", url: "/?mode=chat" },
-      { name: "Generate Image", short_name: "Image", url: "/?mode=image" }
+      { name: "New AI Chat", short_name: "Chat", url: "/?mode=chat", icons: [{ src: "/infosec-icon.svg", sizes: "any", type: "image/svg+xml" }] },
+      { name: "Generate Image", short_name: "Image", url: "/?mode=image", icons: [{ src: "/infosec-icon.svg", sizes: "any", type: "image/svg+xml" }] }
     ]
   };
   return new Response(JSON.stringify(manifest), {
