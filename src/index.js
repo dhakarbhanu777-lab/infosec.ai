@@ -68,7 +68,6 @@ async function hasAdminSession(request, secret) {
   if (!cookie) return false;
 
   const parts = cookie.slice(ADMIN_COOKIE.length + 1).split(".");
-  const parts = match[1].split(".");
   if (parts.length !== 2) return false;
 
   try {
