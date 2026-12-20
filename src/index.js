@@ -556,6 +556,34 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Serve the sitemap through the Worker with an explicit XML content type.
+    if (url.pathname === "/sitemap.xml" && request.method === "GET") {
+      const asset = await env.ASSETS.fetch(request);
+      const headers = new Headers(asset.headers);
+      headers.set("Content-Type", "application/xml; charset=UTF-8");
+      headers.set("Cache-Control", "public, max-age=300");
+      headers.set("X-Content-Type-Options", "nosniff");
+      return new Response(asset.body, {
+        status: asset.status,
+        statusText: asset.statusText,
+        headers
+      });
+    }
+
+    // Keep robots.txt readable as plain text and publish the sitemap location.
+    if (url.pathname === "/robots.txt" && request.method === "GET") {
+      const asset = await env.ASSETS.fetch(request);
+      const headers = new Headers(asset.headers);
+      headers.set("Content-Type", "text/plain; charset=UTF-8");
+      headers.set("Cache-Control", "public, max-age=300");
+      headers.set("X-Content-Type-Options", "nosniff");
+      return new Response(asset.body, {
+        status: asset.status,
+        statusText: asset.statusText,
+        headers
+      });
+    }
+
     if (url.pathname === "/api/chat") {
       return handleChat(request, env);
     }
