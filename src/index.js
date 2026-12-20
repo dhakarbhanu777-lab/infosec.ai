@@ -28,7 +28,7 @@ const encoder = new TextEncoder();
 function b64url(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replaceAll("=", "").replaceAll("+", "-").replaceAll("/", "_");
 }
 
 function fromB64url(value) {
@@ -61,9 +61,13 @@ async function createAdminSession(secret) {
 async function hasAdminSession(request, secret) {
   if (!secret) return false;
   const cookieHeader = request.headers.get("Cookie") || "";
-  const match = cookieHeader.match(new RegExp("(?:^|;\\\\s*)" + ADMIN_COOKIE + "=([^;]+)"));
-  if (!match) return false;
+  const cookie = cookieHeader
+    .split(";")
+    .map(part => part.trim())
+    .find(part => part.startsWith(ADMIN_COOKIE + "="));
+  if (!cookie) return false;
 
+  const parts = cookie.slice(ADMIN_COOKIE.length + 1).split(".");
   const parts = match[1].split(".");
   if (parts.length !== 2) return false;
 
@@ -139,7 +143,9 @@ function validateSiteSettings(input) {
   if (!appName || !tagline || !description || !welcomeMessage || !logoUrl) {
     return { error: "Please complete every text field within its character limit." };
   }
-  if (!/^\\/[A-Za-z0-9/_\\-.]+$/.test(logoUrl) || logoUrl.startsWith("//") || logoUrl.includes("..") || logoUrl.startsWith("/api/")) {
+  const allowedLogoCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_.-";
+  if (!logoUrl.startsWith("/") || logoUrl.startsWith("//") || logoUrl.includes("..") ||
+      logoUrl.startsWith("/api/") || [...logoUrl].some(character => !allowedLogoCharacters.includes(character))) {
     return { error: "Logo URL must be a safe file path on this website, such as /bugtan-logo.svg." };
   }
 
