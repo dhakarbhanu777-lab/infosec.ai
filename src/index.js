@@ -1,11 +1,240 @@
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=UTF-8",
-      "Cache-Control": "no-store"
-    }
+function json(data, status = 200, extraHeaders = {}) {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=UTF-8",
+    "Cache-Control": "no-store"
   });
+  for (const [key, value] of Object.entries(extraHeaders)) {
+    headers.set(key, value);
+  }
+  return new Response(JSON.stringify(data), { status, headers });
+}
+
+const DEFAULT_SITE_SETTINGS = {
+  appName: "InfoSec AI",
+  tagline: "AI Chat & Image Generator",
+  description: "InfoSec AI एक AI chat और image generator वेबसाइट है। हिंदी और English में सवाल पूछें, AI से मदद लें और अलग-अलग art styles में तस्वीरें बनाएं।",
+  welcomeMessage: "नमस्ते! मैं InfoSec AI हूँ। मुझसे कुछ भी पूछो!",
+  logoUrl: "/bugtan-logo.svg",
+  primaryColor: "#914bdb",
+  pageBg: "#090611",
+  headerBg: "#160d28",
+  aiBubbleColor: "#211631"
+};
+
+const ADMIN_COOKIE = "infosec_admin_session";
+const ADMIN_SESSION_SECONDS = 8 * 60 * 60;
+const encoder = new TextEncoder();
+
+function b64url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+
+function fromB64url(value) {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+
+async function adminHmacKey(secret) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(secret));
+  return crypto.subtle.importKey(
+    "raw",
+    digest,
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+
+async function createAdminSession(secret) {
+  const payload = b64url(encoder.encode(JSON.stringify({
+    exp: Math.floor(Date.now() / 1000) + ADMIN_SESSION_SECONDS
+  })));
+  const key = await adminHmacKey(secret);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(payload));
+  return payload + "." + b64url(new Uint8Array(signature));
+}
+
+async function hasAdminSession(request, secret) {
+  if (!secret) return false;
+  const cookieHeader = request.headers.get("Cookie") || "";
+  const match = cookieHeader.match(new RegExp("(?:^|;\\\\s*)" + ADMIN_COOKIE + "=([^;]+)"));
+  if (!match) return false;
+
+  const parts = match[1].split(".");
+  if (parts.length !== 2) return false;
+
+  try {
+    const payloadBytes = fromB64url(parts[0]);
+    const signature = fromB64url(parts[1]);
+    const key = await adminHmacKey(secret);
+    const valid = await crypto.subtle.verify("HMAC", key, signature, encoder.encode(parts[0]));
+    if (!valid) return false;
+    const payload = JSON.parse(new TextDecoder().decode(payloadBytes));
+    return Number.isInteger(payload.exp) && payload.exp > Math.floor(Date.now() / 1000);
+  } catch {
+    return false;
+  }
+}
+
+function sameOriginRequest(request) {
+  return request.headers.get("Origin") === new URL(request.url).origin;
+}
+
+function constantTimeEqual(left, right) {
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    difference |= left[index] ^ right[index];
+  }
+  return difference === 0;
+}
+
+async function passwordMatches(provided, expected) {
+  const [providedHash, expectedHash] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(provided)),
+    crypto.subtle.digest("SHA-256", encoder.encode(expected))
+  ]);
+  return constantTimeEqual(new Uint8Array(providedHash), new Uint8Array(expectedHash));
+}
+
+async function readSiteSettings(env) {
+  const fallback = { ...DEFAULT_SITE_SETTINGS };
+  if (!env.SITE_SETTINGS) return fallback;
+  try {
+    const stored = await env.SITE_SETTINGS.get("public-settings", "json");
+    return stored && typeof stored === "object"
+      ? { ...fallback, ...stored }
+      : fallback;
+  } catch (error) {
+    console.error("Could not read site settings from KV:", error?.name || "Error");
+    return fallback;
+  }
+}
+
+function validHexColor(value) {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
+}
+
+function validateSiteSettings(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { error: "Invalid settings format." };
+  }
+
+  const stringField = (key, maxLength) => {
+    if (typeof input[key] !== "string") return null;
+    const value = input[key].trim();
+    return value && value.length <= maxLength ? value : null;
+  };
+
+  const appName = stringField("appName", 40);
+  const tagline = stringField("tagline", 80);
+  const description = stringField("description", 240);
+  const welcomeMessage = stringField("welcomeMessage", 240);
+  const logoUrl = stringField("logoUrl", 180);
+
+  if (!appName || !tagline || !description || !welcomeMessage || !logoUrl) {
+    return { error: "Please complete every text field within its character limit." };
+  }
+  if (!/^\\/[A-Za-z0-9/_\\-.]+$/.test(logoUrl) || logoUrl.startsWith("//") || logoUrl.includes("..") || logoUrl.startsWith("/api/")) {
+    return { error: "Logo URL must be a safe file path on this website, such as /bugtan-logo.svg." };
+  }
+
+  const colors = ["primaryColor", "pageBg", "headerBg", "aiBubbleColor"];
+  for (const key of colors) {
+    if (!validHexColor(input[key])) return { error: "Choose valid colors for every color field." };
+  }
+
+  return {
+    settings: {
+      appName,
+      tagline,
+      description,
+      welcomeMessage,
+      logoUrl,
+      primaryColor: input.primaryColor.toLowerCase(),
+      pageBg: input.pageBg.toLowerCase(),
+      headerBg: input.headerBg.toLowerCase(),
+      aiBubbleColor: input.aiBubbleColor.toLowerCase()
+    }
+  };
+}
+
+async function handlePublicSettings(env) {
+  return json(await readSiteSettings(env));
+}
+
+async function handleAdminLogin(request, env) {
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  if (!sameOriginRequest(request)) return json({ error: "Request origin is not allowed." }, 403);
+  if (!env.SITE_SETTINGS) {
+    return json({ error: "Admin storage is not configured yet. Add the SITE_SETTINGS KV binding in Cloudflare and deploy." }, 503);
+  }
+  if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 16) {
+    return json({ error: "Admin password is not configured. Add an ADMIN_PASSWORD secret (at least 16 characters) in Cloudflare." }, 503);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Request body must be valid JSON." }, 400);
+  }
+  const password = typeof body?.password === "string" ? body.password : "";
+  if (!password || password.length > 256 || !(await passwordMatches(password, env.ADMIN_PASSWORD))) {
+    return json({ error: "Password is incorrect." }, 401);
+  }
+
+  const session = await createAdminSession(env.ADMIN_PASSWORD);
+  return json(
+    { success: true },
+    200,
+    { "Set-Cookie": ADMIN_COOKIE + "=" + session + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + ADMIN_SESSION_SECONDS }
+  );
+}
+
+async function handleAdminLogout(request) {
+  if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+  if (!sameOriginRequest(request)) return json({ error: "Request origin is not allowed." }, 403);
+  return json(
+    { success: true },
+    200,
+    { "Set-Cookie": ADMIN_COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0" }
+  );
+}
+
+async function handleAdminSettings(request, env) {
+  if (!env.SITE_SETTINGS) return json({ error: "Admin storage is not configured yet." }, 503);
+  if (!env.ADMIN_PASSWORD || !(await hasAdminSession(request, env.ADMIN_PASSWORD))) {
+    return json({ error: "Please log in again." }, 401);
+  }
+
+  if (request.method === "GET") {
+    return json(await readSiteSettings(env));
+  }
+  if (request.method !== "PUT") return json({ error: "Method not allowed." }, 405);
+  if (!sameOriginRequest(request)) return json({ error: "Request origin is not allowed." }, 403);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Request body must be valid JSON." }, 400);
+  }
+
+  const checked = validateSiteSettings(body);
+  if (checked.error) return json({ error: checked.error }, 400);
+
+  try {
+    await env.SITE_SETTINGS.put("public-settings", JSON.stringify(checked.settings));
+    return json({ success: true, settings: checked.settings });
+  } catch (error) {
+    console.error("Could not save site settings:", error?.name || "Error");
+    return json({ error: "Settings could not be saved. Check the Cloudflare KV binding." }, 503);
+  }
 }
 
 function validateMessages(body) {
@@ -288,6 +517,22 @@ export default {
 
     if (url.pathname === "/api/image") {
       return handleImage(request, env);
+    }
+
+    if (url.pathname === "/api/site-settings" && request.method === "GET") {
+      return handlePublicSettings(env);
+    }
+
+    if (url.pathname === "/api/admin/login") {
+      return handleAdminLogin(request, env);
+    }
+
+    if (url.pathname === "/api/admin/logout") {
+      return handleAdminLogout(request);
+    }
+
+    if (url.pathname === "/api/admin/settings") {
+      return handleAdminSettings(request, env);
     }
 
     if (url.pathname.startsWith("/api/")) {
