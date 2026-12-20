@@ -4,6 +4,11 @@
   "main": "./src/index.js",
   "compatibility_date": "2026-12-17",
   "keep_vars": true,
+  "kv_namespaces": [
+    {
+      "binding": "SITE_SETTINGS"
+    }
+  ],
   "ai": {
     "binding": "AI"
   },
