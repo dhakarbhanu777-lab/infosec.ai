@@ -33,14 +33,15 @@
 </script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090611;color:#fff;font-family:Arial,sans-serif}
-header{padding:16px;background:#160d28;border-bottom:1px solid #39205c;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+:root{--page-bg:#090611;--header-bg:#160d28;--primary:#914bdb;--ai-bubble:#211631}
+body{margin:0;background:var(--page-bg);color:#fff;font-family:Arial,sans-serif}
+header{padding:16px;background:var(--header-bg);border-bottom:1px solid #39205c;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 h2{margin:0;color:#bd83ff}
 .brand{display:flex;align-items:center;text-decoration:none;flex-shrink:0}
 .brand img{display:block;width:210px;height:58px;object-fit:contain}
 .header-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .install-btn{background:#185c82;border:1px solid #36bce5}
-button{padding:11px 14px;border:0;border-radius:10px;background:#914bdb;color:#fff;font-weight:bold;cursor:pointer}
+button{padding:11px 14px;border:0;border-radius:10px;background:var(--primary);color:#fff;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
 .mode-btn{background:#302044;border:1px solid #68409a}
 .mode-btn.active{background:#914bdb;border-color:#c49af0}
@@ -49,7 +50,7 @@ main{max-width:900px;margin:auto;padding:15px}
 #chat{height:62vh;min-height:250px;overflow-y:auto;padding:12px}
 .msg{padding:13px 16px;margin:12px 0;border-radius:14px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .user{background:#54259a;margin-left:auto}
-.ai{background:#211631;margin-right:auto}
+.ai{background:var(--ai-bubble);margin-right:auto}
 .error{color:#ffaaaa}
 .generated-image{padding:8px;max-width:95%;width:fit-content}
 .generated-image img{display:block;max-width:100%;height:auto;max-height:70vh;border-radius:12px}
@@ -172,6 +173,55 @@ const STORAGE_KEY = "bugtan_ai_history_v1";
 const IMAGE_DB_NAME = "bugtan_ai_image_history";
 const IMAGE_STORE = "images";
 const MAX_SAVED_IMAGES = 10;
+
+let siteSettings = {
+  appName: "InfoSec AI",
+  tagline: "AI Chat & Image Generator",
+  description: "InfoSec AI एक AI chat और image generator वेबसाइट है। हिंदी और English में सवाल पूछें, AI से मदद लें और अलग-अलग art styles में तस्वीरें बनाएं।",
+  welcomeMessage: "नमस्ते! मैं InfoSec AI हूँ। मुझसे कुछ भी पूछो!",
+  logoUrl: "/bugtan-logo.svg",
+  primaryColor: "#914bdb",
+  pageBg: "#090611",
+  headerBg: "#160d28",
+  aiBubbleColor: "#211631"
+};
+
+async function loadSiteSettings() {
+  try {
+    const response = await fetch("/api/site-settings", { cache: "no-store" });
+    if (!response.ok) return;
+    const settings = await response.json();
+    siteSettings = { ...siteSettings, ...settings };
+
+    document.title = siteSettings.appName + " | " + siteSettings.tagline;
+    document.querySelector('meta[name="description"]').content = siteSettings.description;
+    document.querySelector('meta[name="apple-mobile-web-app-title"]').content = siteSettings.appName;
+    document.querySelector('meta[name="twitter:title"]').content = siteSettings.appName;
+    document.querySelector('meta[property="og:title"]').content = siteSettings.appName + " | " + siteSettings.tagline;
+    document.querySelector("#seo-title").textContent = siteSettings.appName + " – " + siteSettings.tagline;
+    document.querySelector(".seo-intro p").textContent = siteSettings.description;
+
+    const logo = document.querySelector(".brand img");
+    logo.src = siteSettings.logoUrl;
+    logo.alt = siteSettings.appName + " logo";
+    document.querySelector('link[rel="icon"]').href = siteSettings.logoUrl;
+
+    document.documentElement.style.setProperty("--page-bg", siteSettings.pageBg);
+    document.documentElement.style.setProperty("--header-bg", siteSettings.headerBg);
+    document.documentElement.style.setProperty("--primary", siteSettings.primaryColor);
+    document.documentElement.style.setProperty("--ai-bubble", siteSettings.aiBubbleColor);
+
+    const structuredData = document.querySelector('script[type="application/ld+json"]');
+    if (structuredData) {
+      const schema = JSON.parse(structuredData.textContent);
+      schema.name = siteSettings.appName;
+      schema.alternateName = siteSettings.appName;
+      structuredData.textContent = JSON.stringify(schema);
+    }
+  } catch (error) {
+    console.warn("Could not load public site settings:", error?.name || "Error");
+  }
+}
 
 let deferredInstallPrompt = null;
 
@@ -431,7 +481,7 @@ function addGeneratedImage(parent, record) {
 function renderHistory() {
   chat.innerHTML = "";
   if (history.length === 0) {
-    addMessage("नमस्ते! मैं InfoSec AI हूँ। मुझसे कुछ भी पूछो!", "ai");
+    addMessage(siteSettings.welcomeMessage, "ai");
     return;
   }
   for (const item of history) {
@@ -731,7 +781,7 @@ form.addEventListener("submit", async event => {
 const startupMode = new URLSearchParams(window.location.search).get("mode");
 if (startupMode === "image") setMode("image");
 
-loadHistory();
+loadSiteSettings().finally(loadHistory);
 
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   window.addEventListener("load", () => {
