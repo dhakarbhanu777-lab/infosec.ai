@@ -28,7 +28,7 @@
 </g>
 <g font-family="Arial, Helvetica, sans-serif" font-weight="800">
   <text x="128" y="67" font-size="42" letter-spacing="1" fill="url(#word)" stroke="#35186a" stroke-width="1.2" paint-order="stroke">INFOSEC</text>
-  <text x="335" y="67" font-size="42" letter-spacing="1" fill="#ee64ff">AI</text>
+  <text x="375" y="67" font-size="42" letter-spacing="1" fill="#ee64ff">AI</text>
   <text x="132" y="96" font-size="13" letter-spacing="3.2" font-weight="600" fill="#cbb8ef">INTELLIGENT SECURITY ASSISTANT</text>
 </g>
 <path d="M130 107H495" stroke="url(#neon)" stroke-width="1.5" opacity=".75"/>
