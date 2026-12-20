@@ -49,7 +49,7 @@ self.addEventListener("fetch", event => {
         return response;
       }).catch(async () => {
         const cached = await caches.match("/");
-        return cached || new Response("BUGTAN AI offline है। Internet से दोबारा जुड़ें।", {
+        return cached || new Response("InfoSec AI offline है। Internet से दोबारा जुड़ें।", {
           status: 503,
           headers: {"Content-Type":"text/plain; charset=utf-8"}
         });
