@@ -68,7 +68,7 @@ form{display:flex;gap:8px}
 input{flex:1;min-width:0;padding:15px;border-radius:12px;border:1px solid #68409a;background:#170f25;color:white;font-size:16px}
 input:focus,select:focus{outline:2px solid #914bdb}
 #status{color:#b9a7ca;font-size:12px;padding:8px 12px}
-#imageInfo{padding:10px 12px;background:#211631;border:1px solid #68409a;border-radius:10px;color:#e1d5ee;font-size:13px;line-height:1.4;margin-bottom:10px}
+#imageInfo{padding:7px 4px;background:transparent;border:0;border-radius:0;color:#e7b2ff;font-size:13px;font-weight:800;letter-spacing:2.5px;line-height:1.4;margin:4px 0 12px;text-align:center;text-transform:uppercase;text-shadow:0 0 12px rgba(188,75,255,.35)}
 .seo-intro{margin:10px 0 14px;padding:12px 14px;background:#120c1d;border:1px solid #302044;border-radius:12px}
 .seo-intro h1{margin:0 0 7px;color:#d9baff;font-size:20px;line-height:1.3}
 .seo-intro p{margin:0;color:#d0c4dc;font-size:13px;line-height:1.55}
@@ -105,7 +105,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
  <p>InfoSec AI पर हिंदी या English में सवाल पूछें, AI chat से मदद लें और उपलब्ध free usage quota के दौरान Realistic, Anime, 3D, Watercolor और अन्य styles में AI images बनाएं। Free usage की सीमा provider के नियमों के अनुसार लागू होती है।</p>
 </section>
 <main>
- <div id="imageInfo" hidden></div>
+ <div id="imageInfo" hidden aria-live="polite"></div>
  <div id="imageControls" hidden>
   <label for="imageStyle">Art Style:</label>
   <select id="imageStyle">
@@ -524,9 +524,8 @@ function setMode(nextMode) {
     ? "किस तरह की तस्वीर बनानी है?"
     : "अपना सवाल लिखें...";
   send.textContent = isImage ? "बनाएं" : "Send";
-  imageInfo.textContent = isImage
-    ? "अपनी कल्पना को तस्वीर में बदलें। बस उसका वर्णन लिखें और “बनाएं” दबाएं।"
-    : "Chat mode: पिछली बातचीत इस Browser में सेव होती है।";
+  imageInfo.textContent = isImage ? "Your Vision, Your Creation" : "";
+  imageInfo.hidden = !isImage;
   statusText.textContent = isImage
     ? "Style चुनें, तस्वीर का विवरण लिखें और 'बनाएं' दबाएँ।"
     : "Chat History इसी Browser में सेव होती है।";
