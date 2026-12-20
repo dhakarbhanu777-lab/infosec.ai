@@ -556,31 +556,38 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Serve the sitemap through the Worker with an explicit XML content type.
+    // Serve a minimal sitemap directly from the Worker (no static-asset dependency).
     if (url.pathname === "/sitemap.xml" && request.method === "GET") {
-      const asset = await env.ASSETS.fetch(request);
-      const headers = new Headers(asset.headers);
-      headers.set("Content-Type", "application/xml; charset=UTF-8");
-      headers.set("Cache-Control", "public, max-age=300");
-      headers.set("X-Content-Type-Options", "nosniff");
-      return new Response(asset.body, {
-        status: asset.status,
-        statusText: asset.statusText,
-        headers
+      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${url.origin}/</loc>
+  </url>
+</urlset>`;
+      return new Response(sitemap, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/xml; charset=UTF-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        }
       });
     }
 
-    // Keep robots.txt readable as plain text and publish the sitemap location.
+    // Publish the matching sitemap location and allow public crawling.
     if (url.pathname === "/robots.txt" && request.method === "GET") {
-      const asset = await env.ASSETS.fetch(request);
-      const headers = new Headers(asset.headers);
-      headers.set("Content-Type", "text/plain; charset=UTF-8");
-      headers.set("Cache-Control", "public, max-age=300");
-      headers.set("X-Content-Type-Options", "nosniff");
-      return new Response(asset.body, {
-        status: asset.status,
-        statusText: asset.statusText,
-        headers
+      const robots = `User-agent: *
+Allow: /
+
+Sitemap: ${url.origin}/sitemap.xml
+`;
+      return new Response(robots, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/plain; charset=UTF-8",
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff"
+        }
       });
     }
 
