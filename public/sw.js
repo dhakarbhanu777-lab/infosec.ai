@@ -1,11 +1,9 @@
-const CACHE_NAME = "infosec-ai-shell-v3";
+const CACHE_NAME = "infosec-ai-shell-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
   "/infosec-logo.svg",
   "/infosec-icon.svg",
-  "/app-icon-192.png",
-  "/app-icon-512.png"
 ];
 
 self.addEventListener("install", event => {
