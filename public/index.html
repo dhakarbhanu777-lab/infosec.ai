@@ -105,7 +105,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
  <p>InfoSec AI पर हिंदी या English में सवाल पूछें, AI chat से मदद लें और उपलब्ध free usage quota के दौरान Realistic, Anime, 3D, Watercolor और अन्य styles में AI images बनाएं। Free usage की सीमा provider के नियमों के अनुसार लागू होती है।</p>
 </section>
 <main>
- <h2 id="imageTagline" hidden>Your Vision, Your Creation</h2>
+ <h2 id="imageTagline">Your Vision, Your Creation</h2>
  <div id="imageControls" hidden>
   <label for="imageStyle">Art Style:</label>
   <select id="imageStyle">
@@ -524,7 +524,6 @@ function setMode(nextMode) {
     ? "किस तरह की तस्वीर बनानी है?"
     : "अपना सवाल लिखें...";
   send.textContent = isImage ? "बनाएं" : "Send";
-  imageTagline.hidden = !isImage;
   statusText.textContent = isImage
     ? "Style चुनें, तस्वीर का विवरण लिखें और 'बनाएं' दबाएँ।"
     : "Chat History इसी Browser में सेव होती है।";
