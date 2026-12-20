@@ -5,7 +5,7 @@
 <meta name="google-site-verification" content="gJQSy-Gl2_59bplwzca0COC1t0p5MRaGZlDQsWNCYS0">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090611">
-<link rel="icon" type="image/svg+xml" href="/bugtan-logo.svg">
+<link rel="icon" type="image/svg+xml" href="/infosec-icon.svg">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/app-icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -91,7 +91,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
 </head>
 <body>
 <header>
- <a class="brand" href="/" aria-label="InfoSec AI Home"><img src="/bugtan-logo.svg" alt="InfoSec AI official logo" width="520" height="124" fetchpriority="high"></a>
+ <a class="brand" href="/" aria-label="InfoSec AI Home"><img src="/infosec-logo.svg" alt="InfoSec AI official logo" width="520" height="124" fetchpriority="high"></a>
  <div class="header-actions">
   <button id="chatMode" class="mode-btn active" type="button" aria-pressed="true">Chat</button>
   <button id="imageMode" class="mode-btn" type="button" aria-pressed="false">Image बनाएं</button>
@@ -179,7 +179,7 @@ let siteSettings = {
   tagline: "AI Chat & Image Generator",
   description: "InfoSec AI एक AI chat और image generator वेबसाइट है। हिंदी और English में सवाल पूछें, AI से मदद लें और अलग-अलग art styles में तस्वीरें बनाएं।",
   welcomeMessage: "नमस्ते! मैं InfoSec AI हूँ। मुझसे कुछ भी पूछो!",
-  logoUrl: "/bugtan-logo.svg",
+  logoUrl: "/infosec-logo.svg",
   primaryColor: "#914bdb",
   pageBg: "#090611",
   headerBg: "#160d28",
@@ -202,9 +202,9 @@ async function loadSiteSettings() {
     document.querySelector(".seo-intro p").textContent = siteSettings.description;
 
     const logo = document.querySelector(".brand img");
-    logo.src = siteSettings.logoUrl;
+    logo.src = siteSettings.logoUrl === "/bugtan-logo.svg" ? "/infosec-logo.svg" : siteSettings.logoUrl;
     logo.alt = siteSettings.appName + " logo";
-    document.querySelector('link[rel="icon"]').href = siteSettings.logoUrl;
+    document.querySelector('link[rel="icon"]').href = siteSettings.logoUrl === "/bugtan-logo.svg" ? "/infosec-icon.svg" : (siteSettings.logoUrl === "/infosec-logo.svg" ? "/infosec-icon.svg" : siteSettings.logoUrl);
 
     document.documentElement.style.setProperty("--page-bg", siteSettings.pageBg);
     document.documentElement.style.setProperty("--header-bg", siteSettings.headerBg);
