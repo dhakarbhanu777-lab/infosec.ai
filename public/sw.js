@@ -1,8 +1,9 @@
-const CACHE_NAME = "infosec-ai-shell-v2";
+const CACHE_NAME = "infosec-ai-shell-v3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/bugtan-logo.svg",
+  "/infosec-logo.svg",
+  "/infosec-icon.svg",
   "/app-icon-192.png",
   "/app-icon-512.png"
 ];
@@ -19,8 +20,10 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(keys => Promise.all(
-        keys.filter(key => key.startsWith("bugtan-ai-shell-") && key !== CACHE_NAME)
-          .map(key => caches.delete(key))
+        keys.filter(key =>
+          (key.startsWith("bugtan-ai-shell-") || key.startsWith("infosec-ai-shell-")) &&
+          key !== CACHE_NAME
+        ).map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
@@ -33,9 +36,17 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // The manifest is generated from the latest saved admin settings; never serve a stale cached copy.
-  if (url.pathname === "/manifest.webmanifest") {
-    event.respondWith(fetch(request));
+  // Always revalidate the visible branding assets so a replaced logo cannot remain stale.
+  if (url.pathname === "/infosec-logo.svg" || url.pathname === "/infosec-icon.svg" ||
+      url.pathname === "/manifest.webmanifest") {
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response && response.ok) {
+          caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
+        }
+        return response;
+      }).catch(async () => (await caches.match(request)) || Response.error())
+    );
     return;
   }
 
