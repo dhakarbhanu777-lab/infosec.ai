@@ -1,4 +1,4 @@
-const CACHE_NAME = "bugtan-ai-shell-v1";
+const CACHE_NAME = "infosec-ai-shell-v2";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -30,6 +30,12 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  // The manifest is generated from the latest saved admin settings; never serve a stale cached copy.
+  if (url.pathname === "/manifest.webmanifest") {
+    event.respondWith(fetch(request));
     return;
   }
 
