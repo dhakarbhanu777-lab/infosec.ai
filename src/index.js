@@ -14,7 +14,7 @@ const DEFAULT_SITE_SETTINGS = {
   tagline: "AI Chat & Image Generator",
   description: "InfoSec AI एक AI chat और image generator वेबसाइट है। हिंदी और English में सवाल पूछें, AI से मदद लें और अलग-अलग art styles में तस्वीरें बनाएं।",
   welcomeMessage: "नमस्ते! मैं InfoSec AI हूँ। मुझसे कुछ भी पूछो!",
-  logoUrl: "/bugtan-logo.svg",
+  logoUrl: "/infosec-logo.svg",
   primaryColor: "#914bdb",
   pageBg: "#090611",
   headerBg: "#160d28",
@@ -145,7 +145,7 @@ function validateSiteSettings(input) {
   const allowedLogoCharacters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_.-";
   if (!logoUrl.startsWith("/") || logoUrl.startsWith("//") || logoUrl.includes("..") ||
       logoUrl.startsWith("/api/") || [...logoUrl].some(character => !allowedLogoCharacters.includes(character))) {
-    return { error: "Logo URL must be a safe file path on this website, such as /bugtan-logo.svg." };
+    return { error: "Logo URL must be a safe file path on this website, such as /infosec-logo.svg." };
   }
 
   const colors = ["primaryColor", "pageBg", "headerBg", "aiBubbleColor"];
