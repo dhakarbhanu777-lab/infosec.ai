@@ -10,24 +10,24 @@
 <link rel="apple-touch-icon" href="/app-icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="BUGTAN AI">
-<title>BUGTAN AI | AI Chat &amp; Image Generator</title>
-<meta name="description" content="BUGTAN AI एक AI chat और image generator वेबसाइट है। हिंदी और English में सवाल पूछें, AI से मदद लें और अलग-अलग art styles में तस्वीरें बनाएं।">
+<meta name="apple-mobile-web-app-title" content="InfoSec AI">
+<title>InfoSec AI | AI Chat &amp; Image Generator</title>
+<meta name="description" content="InfoSec AI एक AI chat और image generator वेबसाइट है। हिंदी और English में सवाल पूछें, AI से मदद लें और अलग-अलग art styles में तस्वीरें बनाएं।">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://bugtan-ai.dhakarbhanu777.workers.dev/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="BUGTAN AI | AI Chat &amp; Image Generator">
+<meta property="og:title" content="InfoSec AI | AI Chat &amp; Image Generator">
 <meta property="og:description" content="हिंदी और English में AI chat करें और उपलब्ध free usage quota में AI images बनाएं।">
 <meta property="og:url" content="https://bugtan-ai.dhakarbhanu777.workers.dev/">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="BUGTAN AI">
-<meta name="twitter:description" content="AI chat और image generation के लिए BUGTAN AI खोलें।">
+<meta name="twitter:title" content="InfoSec AI">
+<meta name="twitter:description" content="AI chat और image generation के लिए InfoSec AI खोलें।">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  "name": "BUGTAN AI",
-  "alternateName": "BUGTAN AI Advanced",
+  "name": "InfoSec AI",
+  "alternateName": "InfoSec AI Advanced",
   "url": "https://bugtan-ai.dhakarbhanu777.workers.dev/"
 }
 </script>
@@ -90,7 +90,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
 </head>
 <body>
 <header>
- <a class="brand" href="/" aria-label="BUGTAN AI Home"><img src="/bugtan-logo.svg" alt="BUGTAN AI official logo" width="520" height="124" fetchpriority="high"></a>
+ <a class="brand" href="/" aria-label="InfoSec AI Home"><img src="/bugtan-logo.svg" alt="InfoSec AI official logo" width="520" height="124" fetchpriority="high"></a>
  <div class="header-actions">
   <button id="chatMode" class="mode-btn active" type="button" aria-pressed="true">Chat</button>
   <button id="imageMode" class="mode-btn" type="button" aria-pressed="false">Image बनाएं</button>
@@ -100,8 +100,8 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
  </div>
 </header>
 <section class="seo-intro" aria-labelledby="seo-title">
- <h1 id="seo-title">BUGTAN AI – AI Chat और Image Generator</h1>
- <p>BUGTAN AI पर हिंदी या English में सवाल पूछें, AI chat से मदद लें और उपलब्ध free usage quota के दौरान Realistic, Anime, 3D, Watercolor और अन्य styles में AI images बनाएं। Free usage की सीमा provider के नियमों के अनुसार लागू होती है।</p>
+ <h1 id="seo-title">InfoSec AI – AI Chat और Image Generator</h1>
+ <p>InfoSec AI पर हिंदी या English में सवाल पूछें, AI chat से मदद लें और उपलब्ध free usage quota के दौरान Realistic, Anime, 3D, Watercolor और अन्य styles में AI images बनाएं। Free usage की सीमा provider के नियमों के अनुसार लागू होती है।</p>
 </section>
 <main>
  <div id="imageInfo">Image mode में Cloudflare Workers AI का FLUX.1 schnell मॉडल इस्तेमाल होगा। Free plan की रोज़ की सीमा लागू है।</div>
@@ -184,7 +184,7 @@ window.addEventListener("beforeinstallprompt", event => {
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
   installAppButton.hidden = true;
-  statusText.textContent = "BUGTAN AI app install हो गया है।";
+  statusText.textContent = "InfoSec AI app install हो गया है।";
 });
 
 installAppButton.addEventListener("click", async () => {
@@ -195,7 +195,7 @@ installAppButton.addEventListener("click", async () => {
     const choice = await promptEvent.userChoice;
     if (choice && choice.outcome === "accepted") {
       installAppButton.hidden = true;
-      statusText.textContent = "BUGTAN AI install किया जा रहा है...";
+      statusText.textContent = "InfoSec AI install किया जा रहा है...";
     } else {
       statusText.textContent = "Install रद्द हुआ। बाद में फिर कोशिश कर सकते हो।";
     }
@@ -415,7 +415,7 @@ function addGeneratedImage(parent, record) {
 
   const img = document.createElement("img");
   img.src = record.image;
-  img.alt = record.prompt || "BUGTAN AI generated image";
+  img.alt = record.prompt || "InfoSec AI generated image";
   img.loading = "lazy";
   wrapper.appendChild(img);
 
@@ -431,7 +431,7 @@ function addGeneratedImage(parent, record) {
 function renderHistory() {
   chat.innerHTML = "";
   if (history.length === 0) {
-    addMessage("नमस्ते! मैं BUGTAN AI हूँ। मुझसे कुछ भी पूछो!", "ai");
+    addMessage("नमस्ते! मैं InfoSec AI हूँ। मुझसे कुछ भी पूछो!", "ai");
     return;
   }
   for (const item of history) {
@@ -500,7 +500,7 @@ async function renderImageGallery() {
 
       const img = document.createElement("img");
       img.src = record.image;
-      img.alt = record.prompt || "Saved BUGTAN AI image";
+      img.alt = record.prompt || "Saved InfoSec AI image";
       img.loading = "lazy";
       card.appendChild(img);
 
@@ -736,7 +736,7 @@ loadHistory();
 if ("serviceWorker" in navigator && location.protocol === "https:") {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(error => {
-      console.warn("BUGTAN AI offline shell registration failed:", error);
+      console.warn("InfoSec AI offline shell registration failed:", error);
     });
   });
 }
