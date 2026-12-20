@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bugtan-ai.dhakarbhanu777.workers.dev/sitemap.xml
+Sitemap: https://infosec-ai.dhakarbhanu777.workers.dev/sitemap.xml
