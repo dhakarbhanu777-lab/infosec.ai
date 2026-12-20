@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090611">
+<meta name="robots" content="noindex,nofollow">
+<title>InfoSec AI Admin Panel</title>
+<style>
+:root{color-scheme:dark;--bg:#090611;--panel:#160d28;--line:#39205c;--accent:#914bdb;--muted:#cbb8df}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:22px}
+main{max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{font-size:24px;margin:0;color:#d9baff}
+h2{font-size:18px;margin:0 0 14px;color:#d9baff}
+p{color:var(--muted);line-height:1.55}
+a{color:#68d8ff}
+.panel{padding:20px;background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:14px 0}
+label{display:block;margin:14px 0 7px;color:#e6d8f5;font-size:14px}
+input,textarea{width:100%;padding:12px;border-radius:9px;border:1px solid #68409a;background:#100b1b;color:#fff;font:inherit}
+input[type=color]{height:46px;padding:4px}
+textarea{min-height:82px;resize:vertical}
+button{border:0;border-radius:10px;padding:12px 16px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.secondary{background:#39205c}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.status{font-size:14px;min-height:22px;margin-top:12px;color:#9fe8bd}
+.error{color:#ffaaaa}
+small{color:#a993bd;line-height:1.5}
+[hidden]{display:none!important}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:540px){body{padding:14px}.panel{padding:15px}.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>⚙️ InfoSec AI Admin</h1>
+  <a href="/">← वेबसाइट पर वापस</a>
+</header>
+
+<section class="panel" id="loginPanel">
+  <h2>Admin Login</h2>
+  <p>यह पेज सिर्फ वेबसाइट के मालिक के लिए है। Password Cloudflare Secret में सुरक्षित रखा जाता है।</p>
+  <form id="loginForm">
+    <label for="password">Admin Password</label>
+    <input id="password" type="password" autocomplete="current-password" minlength="16" maxlength="256" required placeholder="अपना Admin Password डालें">
+    <div class="actions"><button id="loginButton" type="submit">Login</button></div>
+  </form>
+  <div class="status" id="loginStatus" role="status" aria-live="polite"></div>
+  <small>Password कम-से-कम 16 characters का रखें। इसे किसी के साथ साझा न करें।</small>
+</section>
+
+<section class="panel" id="settingsPanel" hidden>
+  <h2>Website Settings</h2>
+  <p>यहाँ Save किए गए बदलाव वेबसाइट के सभी visitors को दिखेंगे। केवल सार्वजनिक ब्रांडिंग और डिज़ाइन जानकारी डालें; कोई निजी जानकारी नहीं।</p>
+  <form id="settingsForm">
+    <label for="appName">Website / AI Name</label>
+    <input id="appName" maxlength="40" required>
+
+    <label for="tagline">Tagline</label>
+    <input id="tagline" maxlength="80" required>
+
+    <label for="description">Website Description</label>
+    <textarea id="description" maxlength="240" required></textarea>
+
+    <label for="welcomeMessage">Welcome Message</label>
+    <textarea id="welcomeMessage" maxlength="240" required></textarea>
+
+    <label for="logoUrl">Logo File Path</label>
+    <input id="logoUrl" maxlength="180" required placeholder="/bugtan-logo.svg">
+    <small>यह उसी वेबसाइट पर पहले से मौजूद फ़ाइल का path होना चाहिए, जैसे /bugtan-logo.svg. नया logo image पहले public folder में upload करना होगा।</small>
+
+    <h2 style="margin-top:22px">Theme Colors</h2>
+    <div class="grid">
+      <div><label for="primaryColor">Main Button Color</label><input id="primaryColor" type="color" value="#914bdb"></div>
+      <div><label for="pageBg">Page Background</label><input id="pageBg" type="color" value="#090611"></div>
+      <div><label for="headerBg">Header Background</label><input id="headerBg" type="color" value="#160d28"></div>
+      <div><label for="aiBubbleColor">AI Message Bubble</label><input id="aiBubbleColor" type="color" value="#211631"></div>
+    </div>
+
+    <div class="actions">
+      <button id="saveButton" type="submit">Save Website Settings</button>
+      <button id="logoutButton" class="secondary" type="button">Logout</button>
+    </div>
+  </form>
+  <div class="status" id="settingsStatus" role="status" aria-live="polite"></div>
+</section>
+</main>
+<script>
+"use strict";
+const loginPanel = document.getElementById("loginPanel");
+const settingsPanel = document.getElementById("settingsPanel");
+const loginForm = document.getElementById("loginForm");
+const settingsForm = document.getElementById("settingsForm");
+const passwordInput = document.getElementById("password");
+const loginStatus = document.getElementById("loginStatus");
+const settingsStatus = document.getElementById("settingsStatus");
+const loginButton = document.getElementById("loginButton");
+const saveButton = document.getElementById("saveButton");
+const logoutButton = document.getElementById("logoutButton");
+
+function showStatus(element, message, isError = false) {
+  element.textContent = message;
+  element.classList.toggle("error", isError);
+}
+
+function showEditor(visible) {
+  loginPanel.hidden = visible;
+  settingsPanel.hidden = !visible;
+}
+
+function fillSettings(settings) {
+  for (const key of [
+    "appName", "tagline", "description", "welcomeMessage", "logoUrl",
+    "primaryColor", "pageBg", "headerBg", "aiBubbleColor"
+  ]) {
+    document.getElementById(key).value = settings[key] || "";
+  }
+}
+
+async function responseJson(response) {
+  const text = await response.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("Server से सही जवाब नहीं मिला (HTTP " + response.status + ").");
+  }
+  if (!response.ok) throw new Error(data.error || "Request failed.");
+  return data;
+}
+
+async function loadAdminSettings() {
+  const response = await fetch("/api/admin/settings", {
+    method: "GET",
+    credentials: "same-origin",
+    cache: "no-store"
+  });
+  const settings = await responseJson(response);
+  fillSettings(settings);
+  showEditor(true);
+}
+
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  loginButton.disabled = true;
+  showStatus(loginStatus, "Checking...");
+  try {
+    const response = await fetch("/api/admin/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({password:passwordInput.value})
+    });
+    await responseJson(response);
+    passwordInput.value = "";
+    await loadAdminSettings();
+  } catch (error) {
+    showStatus(loginStatus, error.message, true);
+  } finally {
+    loginButton.disabled = false;
+  }
+});
+
+settingsForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  saveButton.disabled = true;
+  showStatus(settingsStatus, "Saving...");
+  const settings = {};
+  for (const key of [
+    "appName", "tagline", "description", "welcomeMessage", "logoUrl",
+    "primaryColor", "pageBg", "headerBg", "aiBubbleColor"
+  ]) {
+    settings[key] = document.getElementById(key).value.trim();
+  }
+  try {
+    await responseJson(await fetch("/api/admin/settings", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(settings)
+    }));
+    showStatus(settingsStatus, "Settings save हो गईं! वेबसाइट को refresh करके देखो।");
+  } catch (error) {
+    showStatus(settingsStatus, error.message, true);
+    if (error.message.includes("log in")) showEditor(false);
+  } finally {
+    saveButton.disabled = false;
+  }
+});
+
+logoutButton.addEventListener("click", async () => {
+  try {
+    await responseJson(await fetch("/api/admin/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    }));
+  } catch (error) {
+    showStatus(settingsStatus, error.message, true);
+  }
+  showEditor(false);
+  showStatus(loginStatus, "Logout हो गया।");
+});
+
+loadAdminSettings().catch(() => showEditor(false));
+</script>
+</body>
+</html>
