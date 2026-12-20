@@ -172,6 +172,37 @@ async function handlePublicSettings(env) {
   return json(await readSiteSettings(env));
 }
 
+async function handleManifest(env) {
+  const settings = await readSiteSettings(env);
+  const manifest = {
+    name: settings.appName + " - " + settings.tagline,
+    short_name: settings.appName.slice(0, 16),
+    description: settings.description,
+    id: "/",
+    start_url: "/",
+    scope: "/",
+    display: "standalone",
+    orientation: "any",
+    background_color: settings.pageBg,
+    theme_color: settings.primaryColor,
+    lang: "hi",
+    icons: [
+      { src: "/app-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/app-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+    ],
+    shortcuts: [
+      { name: "New AI Chat", short_name: "Chat", url: "/?mode=chat" },
+      { name: "Generate Image", short_name: "Image", url: "/?mode=image" }
+    ]
+  };
+  return new Response(JSON.stringify(manifest), {
+    headers: {
+      "Content-Type": "application/manifest+json; charset=UTF-8",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
 async function handleAdminLogin(request, env) {
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
   if (!sameOriginRequest(request)) return json({ error: "Request origin is not allowed." }, 403);
@@ -189,9 +220,19 @@ async function handleAdminLogin(request, env) {
     return json({ error: "Request body must be valid JSON." }, 400);
   }
   const password = typeof body?.password === "string" ? body.password : "";
+  const ipAddress = request.headers.get("CF-Connecting-IP") || "unknown";
+  const ipDigest = await crypto.subtle.digest("SHA-256", encoder.encode(ipAddress));
+  const attemptKey = "admin-login-fail:" + b64url(new Uint8Array(ipDigest));
+  const attempts = Number(await env.SITE_SETTINGS.get(attemptKey)) || 0;
+  if (attempts >= 5) {
+    return json({ error: "Too many login attempts. Try again in about 10 minutes." }, 429);
+  }
+
   if (!password || password.length > 256 || !(await passwordMatches(password, env.ADMIN_PASSWORD))) {
+    await env.SITE_SETTINGS.put(attemptKey, String(attempts + 1), { expirationTtl: 600 });
     return json({ error: "Password is incorrect." }, 401);
   }
+  await env.SITE_SETTINGS.delete(attemptKey);
 
   const session = await createAdminSession(env.ADMIN_PASSWORD);
   return json(
@@ -526,6 +567,10 @@ export default {
 
     if (url.pathname === "/api/site-settings" && request.method === "GET") {
       return handlePublicSettings(env);
+    }
+
+    if (url.pathname === "/manifest.webmanifest" && request.method === "GET") {
+      return handleManifest(env);
     }
 
     if (url.pathname === "/api/admin/login") {
