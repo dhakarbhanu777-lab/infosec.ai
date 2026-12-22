@@ -530,11 +530,29 @@ async function handleImageEdit(request, env) {
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 
+    const width = Number.isInteger(body.width) && body.width >= 256 && body.width <= 1920
+      ? body.width
+      : 1024;
+    const height = Number.isInteger(body.height) && body.height >= 256 && body.height <= 1920
+      ? body.height
+      : 1024;
+
+    const preservationInstructions = [
+      "Perform a localized edit of the supplied reference image.",
+      "Change only the person, object, or area explicitly named in the user's instruction.",
+      "Keep every unmentioned part of the reference image as unchanged as the model allows, in the same position and appearance.",
+      "Preserve the full original environment and composition: room layout, wall colors and textures, window, curtains, desk, chair, books, furniture, background, lighting direction, shadows, camera angle, framing, perspective, color palette, and art style.",
+      "Do not apply filters or global style changes. Do not recolor, relight, repaint, blur, crop, zoom, move, replace, add, or remove anything outside the requested change.",
+      "If the user asks to change the student or another person, change only that person; keep the room, walls, window, desk, chair, and all other surroundings as in the reference.",
+      "Treat the reference as locked except for the requested edit."
+    ].join(" ");
+
     const form = new FormData();
-    form.append("prompt", prompt + " Edit the supplied reference image. Preserve the main subject and composition unless the instruction asks to change them.");
+    form.append("prompt", prompt + "\n\n" + preservationInstructions);
     form.append("input_image_0", new Blob([bytes], { type: "image/" + imageMatch[1].toLowerCase() }), "reference." + imageMatch[1].toLowerCase());
-    form.append("width", "1024");
-    form.append("height", "1024");
+    form.append("width", String(width));
+    form.append("height", String(height));
+    form.append("guidance", "5");
 
     const multipart = new Response(form);
     const result = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
