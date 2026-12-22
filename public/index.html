@@ -485,7 +485,11 @@ async function prepareReferenceImageForEdit(source) {
   bitmap.close();
   const compressed = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.8));
   if (!compressed) throw new Error("तस्वीर compress नहीं हो सकी।");
-  return await blobToDataUrl(compressed);
+  return {
+    image: await blobToDataUrl(compressed),
+    width: Math.max(256, Math.round(canvas.width * 1024 / Math.max(canvas.width, canvas.height))),
+    height: Math.max(256, Math.round(canvas.height * 1024 / Math.max(canvas.width, canvas.height)))
+  };
 }
 
 function addGeneratedImage(parent, record) {
@@ -539,7 +543,12 @@ function addGeneratedImage(parent, record) {
       const response = await fetch("/api/image-edit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: instruction, image: referenceImage })
+        body: JSON.stringify({
+          prompt: instruction,
+          image: referenceImage.image,
+          width: referenceImage.width,
+          height: referenceImage.height
+        })
       });
       const data = await readJsonResponse(response);
       if (typeof data.image !== "string" || !data.image.startsWith("data:image/")) {
