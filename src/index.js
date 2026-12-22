@@ -410,11 +410,9 @@ async function handleChat(request, env) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          // Prefer one consistent free model; use the free router only if it is unavailable.
-          models: [
-            "meta/muse-ember-1.1:free",
-            "openrouter/free"
-          ],
+          // Let OpenRouter choose an available free model dynamically.
+          // The free router only selects free models; it does not fall back to paid models.
+          model: "openrouter/free",
           temperature: 0.3,
           messages: [
             {
@@ -442,13 +440,33 @@ async function handleChat(request, env) {
   }
 
   if (!providerResponse.ok) {
-    console.error("OpenRouter chat returned HTTP", providerResponse.status);
+    let providerErrorMessage = "";
+    try {
+      const errorBody = await providerResponse.clone().json();
+      providerErrorMessage = errorBody?.error?.message || errorBody?.message || "";
+    } catch {
+      // Do not expose raw provider response bodies to website visitors.
+    }
+
+    console.error(
+      "OpenRouter chat returned HTTP",
+      providerResponse.status,
+      "message:",
+      String(providerErrorMessage).slice(0, 300)
+    );
+
+    const retryAfter = providerResponse.headers.get("retry-after");
+    const isUnavailable = providerResponse.status === 503;
     return json(
       {
-        error: "AI provider error",
-        status: providerResponse.status
+        error: isUnavailable
+          ? "Free AI service is temporarily busy or unavailable. Please try again shortly."
+          : "AI provider error",
+        status: providerResponse.status,
+        retryAfter: retryAfter || null
       },
-      502
+      isUnavailable ? 503 : 502,
+      retryAfter ? { "Retry-After": retryAfter } : {}
     );
   }
 
