@@ -62,6 +62,7 @@ form{display:flex;gap:8px}
 #imagePreviewPanel{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px;background:#160d28;border:1px solid #68409a;border-radius:10px}
 #imagePreviewPanel img{width:66px;height:66px;object-fit:cover;border-radius:7px}
 #imagePreviewPanel span{font-size:12px;color:#d7c6e8;flex:1;overflow-wrap:anywhere}
+#askAboutImage{background:#6840a4;border:1px solid #a879e7;padding:8px 11px;font-size:12px;white-space:nowrap}
 #removeImage{background:#542535;padding:8px 10px}
 .user-image{max-width:180px;padding:8px}
 .user-image img{display:block;width:100%;max-height:180px;object-fit:cover;border-radius:8px}
@@ -86,7 +87,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
 .gallery-card small{font-size:10px;color:#b9a7ca}
 .empty-gallery{font-size:13px;color:#b9a7ca}
 [hidden]{display:none!important}
-@media(max-width:600px){header{padding:7px 9px;gap:5px}.brand img{width:142px;height:38px}.header-actions{width:auto;flex:1;justify-content:flex-end;gap:4px}.header-actions button{padding:7px 8px;font-size:10px;border-radius:8px}.seo-intro{margin:4px 7px 0;padding:6px 9px}.seo-intro h1{font-size:14px}.seo-intro p{font-size:10px;line-height:1.25}main{padding:5px 8px}#imageTagline{font-size:clamp(14px,4vw,18px);letter-spacing:1px;margin:2px 0 4px}#chat{padding:6px 8px}.msg{max-width:95%;padding:10px 12px;margin:8px 0}#status{padding:4px 8px;font-size:10px}form{gap:5px}form input#prompt{padding:11px 10px;font-size:16px}form button{padding:9px 10px;font-size:12px}#attachImage{font-size:0;padding:9px 10px}#attachImage::first-letter{font-size:15px}#imageGallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){header{padding:7px 9px;gap:5px}.brand img{width:142px;height:38px}.header-actions{width:auto;flex:1;justify-content:flex-end;gap:4px}.header-actions button{padding:7px 8px;font-size:10px;border-radius:8px}.seo-intro{margin:4px 7px 0;padding:6px 9px}.seo-intro h1{font-size:14px}.seo-intro p{font-size:10px;line-height:1.25}main{padding:5px 8px}#imageTagline{font-size:clamp(14px,4vw,18px);letter-spacing:1px;margin:2px 0 4px}#chat{padding:6px 8px}.msg{max-width:95%;padding:10px 12px;margin:8px 0}#status{padding:4px 8px;font-size:10px}form{gap:5px}form input#prompt{padding:11px 10px;font-size:16px}form button{padding:9px 10px;font-size:12px}#attachImage{font-size:0;padding:9px 10px}#attachImage::first-letter{font-size:15px}#imagePreviewPanel{gap:6px;flex-wrap:wrap}#imagePreviewPanel span{min-width:calc(100% - 85px)}#askAboutImage,#removeImage{font-size:11px;padding:8px 9px}#imageGallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -133,6 +134,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
  <div id="imagePreviewPanel" hidden>
   <img id="imagePreview" alt="Selected image preview">
   <span id="imageFileName"></span>
+  <button id="askAboutImage" type="button">तस्वीर का जवाब पाएं</button>
   <button id="removeImage" type="button">Remove</button>
  </div>
  <form id="form">
@@ -167,6 +169,7 @@ const imageFile = document.getElementById("imageFile");
 const imagePreviewPanel = document.getElementById("imagePreviewPanel");
 const imagePreview = document.getElementById("imagePreview");
 const imageFileName = document.getElementById("imageFileName");
+const askAboutImage = document.getElementById("askAboutImage");
 const removeImage = document.getElementById("removeImage");
 
 const STORAGE_KEY = "bugtan_ai_history_v1";
@@ -596,6 +599,15 @@ imageFile.addEventListener("change", async () => {
     clearSelectedImage();
     statusText.textContent = error.message || "Image upload तैयार नहीं हो पाया।";
   }
+});
+
+askAboutImage.addEventListener("click", () => {
+  if (!selectedImageData || busy) return;
+  if (mode !== "chat") setMode("chat");
+  if (!input.value.trim()) {
+    input.value = "इस तस्वीर में क्या दिख रहा है? कृपया इसका वर्णन करें।";
+  }
+  form.requestSubmit();
 });
 
 removeImage.addEventListener("click", () => {
