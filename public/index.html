@@ -85,9 +85,13 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
 .gallery-card img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:7px;display:block}
 .gallery-card p{font-size:12px;line-height:1.35;max-height:3.9em;overflow:hidden;overflow-wrap:anywhere;color:#e9def4}
 .gallery-card small{font-size:10px;color:#b9a7ca}
+.image-edit-panel{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;padding:9px;background:#160d28;border:1px solid #68409a;border-radius:10px}
+.image-edit-panel input{flex:1 1 220px;min-width:0;padding:10px 11px;font-size:14px}
+.image-edit-panel button{padding:9px 12px;background:#6840a4;border:1px solid #a879e7;font-size:12px}
+.image-edit-note{width:100%;margin:0;color:#b9a7ca;font-size:11px;line-height:1.35}
 .empty-gallery{font-size:13px;color:#b9a7ca}
 [hidden]{display:none!important}
-@media(max-width:600px){header{padding:7px 9px;gap:5px}.brand img{width:142px;height:38px}.header-actions{width:auto;flex:1;justify-content:flex-end;gap:4px}.header-actions button{padding:7px 8px;font-size:10px;border-radius:8px}.seo-intro{margin:4px 7px 0;padding:6px 9px}.seo-intro h1{font-size:14px}.seo-intro p{font-size:10px;line-height:1.25}main{padding:5px 8px}#imageTagline{font-size:clamp(14px,4vw,18px);letter-spacing:1px;margin:2px 0 4px}#chat{padding:6px 8px}.msg{max-width:95%;padding:10px 12px;margin:8px 0}#status{padding:4px 8px;font-size:10px}form{gap:5px}form input#prompt{padding:11px 10px;font-size:16px}form button{padding:9px 10px;font-size:12px}#attachImage{font-size:0;padding:9px 10px}#attachImage::first-letter{font-size:15px}#imagePreviewPanel{gap:6px;flex-wrap:wrap}#imagePreviewPanel span{min-width:calc(100% - 85px)}#askAboutImage,#removeImage{font-size:11px;padding:8px 9px}#imageGallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){header{padding:7px 9px;gap:5px}.brand img{width:142px;height:38px}.header-actions{width:auto;flex:1;justify-content:flex-end;gap:4px}.header-actions button{padding:7px 8px;font-size:10px;border-radius:8px}.seo-intro{margin:4px 7px 0;padding:6px 9px}.seo-intro h1{font-size:14px}.seo-intro p{font-size:10px;line-height:1.25}main{padding:5px 8px}#imageTagline{font-size:clamp(14px,4vw,18px);letter-spacing:1px;margin:2px 0 4px}#chat{padding:6px 8px}.msg{max-width:95%;padding:10px 12px;margin:8px 0}#status{padding:4px 8px;font-size:10px}form{gap:5px}form input#prompt{padding:11px 10px;font-size:16px}form button{padding:9px 10px;font-size:12px}#attachImage{font-size:0;padding:9px 10px}#attachImage::first-letter{font-size:15px}#imagePreviewPanel{gap:6px;flex-wrap:wrap}#imagePreviewPanel span{min-width:calc(100% - 85px)}#askAboutImage,#removeImage{font-size:11px;padding:8px 9px}.image-edit-panel{gap:6px;padding:7px}.image-edit-panel input{flex-basis:100%;font-size:16px}.image-edit-panel button{width:100%}#imageGallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -462,6 +466,28 @@ function createDownloadButton(source, filename) {
   return button;
 }
 
+async function prepareReferenceImageForEdit(source) {
+  const response = await fetch(source);
+  if (!response.ok) throw new Error("बनी हुई तस्वीर पढ़ी नहीं जा सकी।");
+  const blob = await response.blob();
+  const bitmap = await createImageBitmap(blob);
+  const maxSide = 510;
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) {
+    bitmap.close();
+    throw new Error("तस्वीर तैयार नहीं हो सकी।");
+  }
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const compressed = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.8));
+  if (!compressed) throw new Error("तस्वीर compress नहीं हो सकी।");
+  return await blobToDataUrl(compressed);
+}
+
 function addGeneratedImage(parent, record) {
   const wrapper = document.createElement("div");
   wrapper.className = "msg ai generated-image";
@@ -476,6 +502,99 @@ function addGeneratedImage(parent, record) {
   actions.className = "image-actions";
   actions.appendChild(createDownloadButton(record.image, "infosec-ai-" + record.id + ".jpg"));
   wrapper.appendChild(actions);
+
+  const editPanel = document.createElement("div");
+  editPanel.className = "image-edit-panel";
+
+  const editInput = document.createElement("input");
+  editInput.type = "text";
+  editInput.maxLength = 1200;
+  editInput.placeholder = "इसी तस्वीर में क्या बदलना है? जैसे: आसमान sunset कर दो";
+  editInput.setAttribute("aria-label", "इस तस्वीर में बदलाव लिखें");
+
+  const editButton = document.createElement("button");
+  editButton.type = "button";
+  editButton.textContent = "इसी तस्वीर को Edit करें";
+
+  const note = document.createElement("p");
+  note.className = "image-edit-note";
+  note.textContent = "Original तस्वीर सुरक्षित रहेगी। हर बदलाव से एक नई edited तस्वीर बनेगी।";
+
+  async function runEdit() {
+    const instruction = editInput.value.trim();
+    if (!instruction || busy) return;
+
+    busy = true;
+    editButton.disabled = true;
+    editInput.disabled = true;
+    send.disabled = true;
+    newChat.disabled = true;
+    chatMode.disabled = true;
+    imageMode.disabled = true;
+    historyToggle.disabled = true;
+
+    const loading = addMessage("इसी तस्वीर में बदलाव किया जा रहा है...", "ai");
+    try {
+      const referenceImage = await prepareReferenceImageForEdit(record.image);
+      const response = await fetch("/api/image-edit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: instruction, image: referenceImage })
+      });
+      const data = await readJsonResponse(response);
+      if (typeof data.image !== "string" || !data.image.startsWith("data:image/")) {
+        throw new Error("Edited तस्वीर नहीं मिली।");
+      }
+
+      const editedRecord = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        prompt: instruction,
+        style: "edited",
+        styleLabel: "Edited image",
+        image: data.image,
+        createdAt: Date.now()
+      };
+
+      try {
+        await saveImageRecord(editedRecord);
+      } catch (storageError) {
+        statusText.textContent = "Edited तस्वीर बनी है, लेकिन History में सेव नहीं हो सकी।";
+      }
+
+      addGeneratedImage(loading, editedRecord);
+      if (imageHistoryPanel && !imageHistoryPanel.hidden) await renderImageGallery();
+      if (!statusText.textContent.includes("History में सेव नहीं हो सकी")) {
+        statusText.textContent = "Edited तस्वीर तैयार है। Original तस्वीर भी सुरक्षित है।";
+      }
+    } catch (error) {
+      loading.textContent = "तस्वीर edit नहीं हो सकी: " + (error.message || "कृपया फिर कोशिश करें।");
+      loading.classList.add("error");
+      statusText.textContent = "Image editing request पूरी नहीं हुई।";
+    } finally {
+      busy = false;
+      editButton.disabled = false;
+      editInput.disabled = false;
+      send.disabled = false;
+      newChat.disabled = false;
+      chatMode.disabled = false;
+      imageMode.disabled = false;
+      historyToggle.disabled = false;
+      editInput.focus();
+    }
+  }
+
+  editButton.addEventListener("click", runEdit);
+  editInput.addEventListener("keydown", event => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      runEdit();
+    }
+  });
+
+  editPanel.appendChild(editInput);
+  editPanel.appendChild(editButton);
+  editPanel.appendChild(note);
+  wrapper.appendChild(editPanel);
 
   parent.replaceWith(wrapper);
   chat.scrollTop = chat.scrollHeight;
