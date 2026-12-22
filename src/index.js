@@ -538,7 +538,7 @@ async function handleImageEdit(request, env) {
       : 1024;
 
     const asksForPersonChange =
-      /\\b(student|person|boy|girl|man|woman|child|teen|teacher|face)\\b/i.test(prompt) ||
+      /(student|person|boy|girl|man|woman|child|teen|teacher|face)/i.test(prompt) ||
       /(स्टूडेंट|छात्र|विद्यार्थी|लड़का|लड़की|व्यक्ति|चेहरा|टीचर)/i.test(prompt);
 
     const editInstructions = [
@@ -552,7 +552,7 @@ async function handleImageEdit(request, env) {
       "Do not add smoke, fog, mist, haze, vapor, dust, particles, glow, lens effects, filters, or decorative effects unless the user explicitly asks for them.",
       "Do not change, repaint, recolor, relight, blur, crop, zoom, move, add, or remove any unmentioned object or background detail.",
       "Keep the original composition and aspect ratio. Only the requested target should visibly change."
-    ].join("\\n");
+    ].join(" ");
 
     const form = new FormData();
     form.append("prompt", editInstructions);
