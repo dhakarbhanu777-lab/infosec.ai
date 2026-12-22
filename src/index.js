@@ -537,18 +537,25 @@ async function handleImageEdit(request, env) {
       ? body.height
       : 1024;
 
-    const preservationInstructions = [
-      "Perform a localized edit of the supplied reference image.",
-      "Change only the person, object, or area explicitly named in the user's instruction.",
-      "Keep every unmentioned part of the reference image as unchanged as the model allows, in the same position and appearance.",
-      "Preserve the full original environment and composition: room layout, wall colors and textures, window, curtains, desk, chair, books, furniture, background, lighting direction, shadows, camera angle, framing, perspective, color palette, and art style.",
-      "Do not apply filters or global style changes. Do not recolor, relight, repaint, blur, crop, zoom, move, replace, add, or remove anything outside the requested change.",
-      "If the user asks to change the student or another person, change only that person; keep the room, walls, window, desk, chair, and all other surroundings as in the reference.",
-      "Treat the reference as locked except for the requested edit."
-    ].join(" ");
+    const asksForPersonChange =
+      /\\b(student|person|boy|girl|man|woman|child|teen|teacher|face)\\b/i.test(prompt) ||
+      /(स्टूडेंट|छात्र|विद्यार्थी|लड़का|लड़की|व्यक्ति|चेहरा|टीचर)/i.test(prompt);
+
+    const editInstructions = [
+      "IMAGE 0 IS THE ORIGINAL IMAGE. This is an image edit, not a request to create a different scene from scratch.",
+      "PRIMARY EDIT — perform this exact requested change clearly and visibly: " + prompt,
+      "Do not skip, ignore, or replace the requested change with an unrelated visual effect.",
+      asksForPersonChange
+        ? "The requested target is a person/student. Actually change or replace that person so the result visibly shows a different person as requested, while keeping the person in the same place and approximate scale unless the user asks otherwise."
+        : "Change only the specific subject or area named in the primary edit.",
+      "LOCK THE REST OF IMAGE 0: preserve the room, walls, wall shade and texture, window, curtains, study table, chair, books, objects, background, lighting, shadows, camera angle, framing, perspective, color palette, and art style.",
+      "Do not add smoke, fog, mist, haze, vapor, dust, particles, glow, lens effects, filters, or decorative effects unless the user explicitly asks for them.",
+      "Do not change, repaint, recolor, relight, blur, crop, zoom, move, add, or remove any unmentioned object or background detail.",
+      "Keep the original composition and aspect ratio. Only the requested target should visibly change."
+    ].join("\\n");
 
     const form = new FormData();
-    form.append("prompt", prompt + "\n\n" + preservationInstructions);
+    form.append("prompt", editInstructions);
     form.append("input_image_0", new Blob([bytes], { type: "image/" + imageMatch[1].toLowerCase() }), "reference." + imageMatch[1].toLowerCase());
     form.append("width", String(width));
     form.append("height", String(height));
