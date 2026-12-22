@@ -504,6 +504,56 @@ async function handleChat(request, env) {
   return json({ reply: reply.trim() });
 }
 
+async function handleImageEdit(request, env) {
+  if (request.method !== "POST") return json({ error: "Only POST allowed" }, 405);
+  if (!env.AI) return json({ error: "Workers AI binding is missing." }, 503);
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "Request body must be valid JSON." }, 400);
+  }
+
+  const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+  const imageData = typeof body?.image === "string" ? body.image : "";
+  if (!prompt) return json({ error: "बताइए कि तस्वीर में क्या बदलाव करना है।" }, 400);
+  if (prompt.length > 1200) return json({ error: "Edit instruction बहुत लंबा है।" }, 400);
+
+  const imageMatch = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(imageData);
+  if (!imageMatch || imageData.length > 900000) {
+    return json({ error: "Reference image सही format में नहीं है या बहुत बड़ी है।" }, 400);
+  }
+
+  try {
+    const binary = atob(imageMatch[2]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+    const form = new FormData();
+    form.append("prompt", prompt + " Edit the supplied reference image. Preserve the main subject and composition unless the instruction asks to change them.");
+    form.append("input_image_0", new Blob([bytes], { type: "image/" + imageMatch[1].toLowerCase() }), "reference." + imageMatch[1].toLowerCase());
+    form.append("width", "1024");
+    form.append("height", "1024");
+
+    const multipart = new Response(form);
+    const result = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+      multipart: {
+        body: multipart.body,
+        contentType: multipart.headers.get("content-type")
+      }
+    });
+
+    if (!result || typeof result.image !== "string" || !result.image) {
+      return json({ error: "Image edit model ने कोई नई तस्वीर नहीं लौटाई।" }, 502);
+    }
+    return json({ image: "data:image/jpeg;base64," + result.image, edited: true });
+  } catch (error) {
+    console.error("Workers AI image edit failed:", error?.name || "Error");
+    return json({ error: "तस्वीर edit नहीं हो पाई। Model या daily AI allowance उपलब्ध न होने पर बाद में कोशिश करें।" }, 503);
+  }
+}
+
 async function handleImage(request, env) {
   if (request.method !== "POST") {
     return json({ error: "Only POST allowed" }, 405);
@@ -615,6 +665,10 @@ Sitemap: ${url.origin}/sitemap.xml
 
     if (url.pathname === "/api/image") {
       return handleImage(request, env);
+    }
+
+    if (url.pathname === "/api/image-edit") {
+      return handleImageEdit(request, env);
     }
 
     if (url.pathname === "/api/site-settings" && request.method === "GET") {
