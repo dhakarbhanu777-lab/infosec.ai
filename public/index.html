@@ -57,6 +57,7 @@ main{width:100%;max-width:900px;flex:1 1 auto;min-height:0;margin:0 auto;padding
 .image-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
 .image-actions button,.gallery-card button{background:#39205c;padding:8px 11px;font-size:13px}
 form{display:flex;gap:8px}
+#voiceInput{background:#39205c;min-width:48px}#voiceToggle{background:#302044;border:1px solid #68409a}#voiceToggle.active{background:#914bdb;border-color:#c49af0}
 #attachImage{background:#39205c;white-space:nowrap}
 #imageFile{display:none}
 #imagePreviewPanel{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px;background:#160d28;border:1px solid #68409a;border-radius:10px}
@@ -101,6 +102,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
   <button id="chatMode" class="mode-btn active" type="button" aria-pressed="true">Chat</button>
   <button id="imageMode" class="mode-btn" type="button" aria-pressed="false">Image बनाएं</button>
   <button id="historyToggle" type="button">Image History</button>
+  <button id="voiceToggle" class="mode-btn active" type="button" aria-pressed="true">🔊 Voice ON</button>
   <button id="installApp" class="install-btn" type="button">📲 Install App</button>
   <button id="newChat" type="button">+ New Chat</button>
  </div>
@@ -143,6 +145,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
  </div>
  <form id="form">
   <button id="attachImage" type="button" title="Chat में तस्वीर जोड़ें">📎 Image</button>
+  <button id="voiceInput" type="button" title="बोलकर सवाल पूछें">🎤</button>
   <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
   <input id="prompt" placeholder="अपना सवाल लिखें..." autocomplete="off" maxlength="4000">
   <button id="send" type="submit">Send</button>
@@ -891,6 +894,7 @@ form.addEventListener("submit", async event => {
       }
 
       loading.textContent = data.reply;
+      if (window.infoSecSpeakReply) window.infoSecSpeakReply(data.reply);
       history.push({ role: "assistant", content: data.reply });
       history = history.slice(-20);
       saveHistory();
@@ -928,5 +932,102 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
   });
 }
 </script>
+
+<script>
+(() => {
+  "use strict";
+  const micButton = document.getElementById("voiceInput");
+  const voiceToggle = document.getElementById("voiceToggle");
+  const promptInput = document.getElementById("prompt");
+  const form = document.getElementById("form");
+  const status = document.getElementById("status");
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let voiceEnabled = true;
+  let listening = false;
+
+  function setVoiceButtonState() {
+    voiceToggle.textContent = voiceEnabled ? "🔊 Voice ON" : "🔇 Voice OFF";
+    voiceToggle.classList.toggle("active", voiceEnabled);
+    voiceToggle.setAttribute("aria-pressed", String(voiceEnabled));
+  }
+
+  window.infoSecSpeakReply = function(text) {
+    if (!voiceEnabled || !("speechSynthesis" in window) || !text) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = /[\\u0900-\\u097F]/.test(text) ? "hi-IN" : "en-IN";
+    utterance.rate = 1;
+    window.speechSynthesis.speak(utterance);
+  };
+
+  voiceToggle.addEventListener("click", () => {
+    voiceEnabled = !voiceEnabled;
+    if (!voiceEnabled && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    setVoiceButtonState();
+    status.textContent = voiceEnabled ? "AI voice replies चालू हैं।" : "AI voice replies बंद हैं।";
+  });
+
+  if (!SpeechRecognition) {
+    micButton.disabled = true;
+    micButton.title = "इस browser में voice typing उपलब्ध नहीं है।";
+    status.textContent = "इस browser में microphone speech recognition उपलब्ध नहीं है। Voice replies फिर भी काम कर सकती हैं।";
+    return;
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.lang = "hi-IN";
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onstart = () => {
+    listening = true;
+    micButton.textContent = "⏹️";
+    micButton.title = "सुनना बंद करें";
+    status.textContent = "सुन रहा हूँ... अब बोलो।";
+  };
+
+  recognition.onresult = event => {
+    const spokenText = event.results?.[0]?.[0]?.transcript?.trim();
+    if (spokenText) {
+      promptInput.value = spokenText;
+      status.textContent = "आवाज़ से सवाल मिला। भेजा जा रहा है...";
+      form.requestSubmit();
+    }
+  };
+
+  recognition.onerror = event => {
+    const messages = {
+      "not-allowed": "Microphone permission allow करो, फिर दोबारा कोशिश करो।",
+      "no-speech": "आवाज़ सुनाई नहीं दी। फिर से बोलकर कोशिश करो।",
+      "audio-capture": "Microphone नहीं मिला।"
+    };
+    status.textContent = messages[event.error] || "Voice input में समस्या आई। फिर कोशिश करो।";
+  };
+
+  recognition.onend = () => {
+    listening = false;
+    micButton.textContent = "🎤";
+    micButton.title = "बोलकर सवाल पूछें";
+  };
+
+  micButton.addEventListener("click", () => {
+    if (listening) {
+      recognition.stop();
+      return;
+    }
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    try {
+      recognition.start();
+    } catch (error) {
+      status.textContent = "Microphone अभी तैयार नहीं है। थोड़ी देर बाद कोशिश करो।";
+    }
+  });
+
+  setVoiceButtonState();
+})();
+</script>
+
 </body>
 </html>
