@@ -119,6 +119,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
   <button id="imageMode" class="mode-btn" type="button" aria-pressed="false">Image बनाएं</button>
   <button id="historyToggle" type="button">Image History</button>
   <button id="translatorToggle" class="mode-btn" type="button">🌐 Translator</button>
+  <button id="profileToggle" class="mode-btn" type="button">👤 Profile</button>
   <button id="studyModeToggle" class="mode-btn" type="button">📚 Study Mode</button>
   <button id="voiceToggle" class="mode-btn active" type="button" aria-pressed="true">🔊 Voice ON</button>
   <button id="installApp" class="install-btn" type="button">📲 Install App</button>
@@ -912,17 +913,22 @@ form.addEventListener("submit", async event => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: imageDataForRequest
-            ? history.map((item, index) => index === history.length - 1
-              ? {
-                  role: "user",
-                  content: [
-                    { type: "text", text: promptText },
-                    { type: "image_url", image_url: { url: imageDataForRequest } }
-                  ]
-                }
-              : item)
-            : history
+          messages: [
+            ...(window.infoSecProfileInstruction && window.infoSecProfileInstruction()
+              ? [{ role: "system", content: window.infoSecProfileInstruction() }]
+              : []),
+            ...(imageDataForRequest
+              ? history.map((item, index) => index === history.length - 1
+                ? {
+                    role: "user",
+                    content: [
+                      { type: "text", text: promptText },
+                      { type: "image_url", image_url: { url: imageDataForRequest } }
+                    ]
+                  }
+                : item)
+              : history)
+          ]
         })
       });
       const data = await readJsonResponse(response);
@@ -1203,5 +1209,29 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
  });
 })();
 </script>
+<style>
+#profilePanel{position:fixed;inset:0;z-index:70;background:#090611;color:#fff;padding:18px;overflow:auto}
+.profile-card{max-width:560px;margin:30px auto;background:#160d28;border:1px solid #68409a;border-radius:16px;padding:20px}
+.profile-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.profile-head h2{margin:0;color:#d9baff}
+.profile-card label{display:block;margin:16px 0 6px;color:#d7c6e8;font-size:13px}
+.profile-card input,.profile-card select{width:100%;padding:12px;background:#170f25;color:#fff;border:1px solid #68409a;border-radius:10px;font:inherit}
+.profile-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.profile-actions button{background:#39205c}#profileSave{background:#914bdb}.profile-note{font-size:12px;color:#b9a7ca;line-height:1.5}
+</style>
+<section id="profilePanel" hidden aria-label="User Profile and Settings"><div class="profile-card">
+<div class="profile-head"><h2>👤 Profile &amp; Settings</h2><button id="profileClose" type="button">✕ बंद करें</button></div>
+<p class="profile-note">ये settings इसी browser में सेव होंगी।</p>
+<label for="profileName">Display Name (optional)</label><input id="profileName" maxlength="40" placeholder="अपना नाम लिखें">
+<label for="profileLanguage">AI Reply Language</label><select id="profileLanguage"><option value="auto">Auto</option><option value="Hindi">Hindi</option><option value="English">English</option><option value="Hinglish">Hinglish</option></select>
+<div class="profile-actions"><button id="profileSave" type="button">Save Settings</button><button id="profileReset" type="button">Reset</button></div><p id="profileStatus" class="profile-note" role="status"></p>
+</div></section>
+<script>(()=>{"use strict";
+const KEY="infosec_ai_profile_v1",panel=document.getElementById("profilePanel"),name=document.getElementById("profileName"),lang=document.getElementById("profileLanguage"),status=document.getElementById("profileStatus"),toggle=document.getElementById("profileToggle");
+let profile={name:"",language:"auto"};try{profile={...profile,...JSON.parse(localStorage.getItem(KEY)||"{}")};}catch(e){}
+function load(){name.value=profile.name||"";lang.value=profile.language||"auto";}
+function save(){profile={name:name.value.trim().slice(0,40),language:lang.value};try{localStorage.setItem(KEY,JSON.stringify(profile));status.textContent="Settings इसी browser में save हो गईं।";toggle.textContent=profile.name?"👤 "+profile.name:"👤 Profile";}catch(e){status.textContent="Browser storage उपलब्ध नहीं है।";}}
+window.infoSecProfileInstruction=()=>{const a=[];if(profile.name)a.push("The user prefers to be called "+profile.name+" when relevant.");if(profile.language!=="auto")a.push("Reply in "+profile.language+" unless the user asks for another language.");return a.join(" ");};
+toggle.addEventListener("click",()=>{load();status.textContent="";panel.hidden=false;});document.getElementById("profileClose").addEventListener("click",()=>panel.hidden=true);document.getElementById("profileSave").addEventListener("click",save);
+document.getElementById("profileReset").addEventListener("click",()=>{profile={name:"",language:"auto"};try{localStorage.removeItem(KEY);}catch(e){}load();toggle.textContent="👤 Profile";status.textContent="Settings reset हो गईं।";});if(profile.name)toggle.textContent="👤 "+profile.name;
+})();</script>
 </body>
 </html>
