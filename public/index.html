@@ -1300,10 +1300,10 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 const KEY="infosec_ai_profile_v1",panel=document.getElementById("profilePanel"),name=document.getElementById("profileName"),lang=document.getElementById("profileLanguage"),status=document.getElementById("profileStatus"),toggle=document.getElementById("profileToggle");
 let profile={name:"",language:"auto"};try{profile={...profile,...JSON.parse(localStorage.getItem(KEY)||"{}")};}catch(e){}
 function load(){name.value=profile.name||"";lang.value=profile.language||"auto";}
-function save(){profile={name:name.value.trim().slice(0,40),language:lang.value};try{localStorage.setItem(KEY,JSON.stringify(profile));status.textContent="Settings इसी browser में save हो गईं।";toggle.textContent=profile.name?"👤 "+profile.name:"👤 Profile";}catch(e){status.textContent="Browser storage उपलब्ध नहीं है।";}}
+function save(){profile={name:name.value.trim().slice(0,40),language:lang.value};try{localStorage.setItem(KEY,JSON.stringify(profile));status.textContent="Settings इसी browser में save हो गईं।";toggle.textContent="👤 Profile";}catch(e){status.textContent="Browser storage उपलब्ध नहीं है।";}}
 window.infoSecProfileInstruction=()=>{const a=[];if(profile.name)a.push("The user prefers to be called "+profile.name+" when relevant.");if(profile.language!=="auto")a.push("Reply in "+profile.language+" unless the user asks for another language.");return a.join(" ");};
 toggle.addEventListener("click",()=>{load();status.textContent="";panel.hidden=false;});document.getElementById("profileClose").addEventListener("click",()=>panel.hidden=true);document.getElementById("profileSave").addEventListener("click",save);
-document.getElementById("profileReset").addEventListener("click",()=>{profile={name:"",language:"auto"};try{localStorage.removeItem(KEY);}catch(e){}load();toggle.textContent="👤 Profile";status.textContent="Settings reset हो गईं।";});if(profile.name)toggle.textContent="👤 "+profile.name;
+document.getElementById("profileReset").addEventListener("click",()=>{profile={name:"",language:"auto"};try{localStorage.removeItem(KEY);}catch(e){}load();toggle.textContent="👤 Profile";status.textContent="Settings reset हो गईं।";});toggle.textContent="👤 Profile";
 })();</script>
 
 <style>
