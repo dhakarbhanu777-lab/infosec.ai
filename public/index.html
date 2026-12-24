@@ -118,6 +118,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
   <button id="chatMode" class="mode-btn active" type="button" aria-pressed="true">Chat</button>
   <button id="imageMode" class="mode-btn" type="button" aria-pressed="false">Image बनाएं</button>
   <button id="historyToggle" type="button">Image History</button>
+  <button id="translatorToggle" class="mode-btn" type="button">🌐 Translator</button>
   <button id="studyModeToggle" class="mode-btn" type="button">📚 Study Mode</button>
   <button id="voiceToggle" class="mode-btn active" type="button" aria-pressed="true">🔊 Voice ON</button>
   <button id="installApp" class="install-btn" type="button">📲 Install App</button>
@@ -1129,6 +1130,77 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
  toggle.addEventListener("click",()=>{panel.hidden=false;});
  document.getElementById("studyClose").addEventListener("click",()=>{panel.hidden=true;});
  start.addEventListener("click",begin);restart.addEventListener("click",begin);next.addEventListener("click",advance);
+})();
+</script>
+
+<style>
+#translatorPanel{position:fixed;inset:0;z-index:60;background:#090611;color:#fff;padding:18px;overflow:auto}
+.translator-card{max-width:760px;margin:24px auto;background:#160d28;border:1px solid #68409a;border-radius:16px;padding:20px}
+.translator-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.translator-head h2{margin:0;color:#d9baff}
+.translator-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.translator-card label{display:block;color:#d7c6e8;font-size:13px;margin-bottom:6px}
+.translator-card select,.translator-card textarea{width:100%;min-width:0;background:#170f25;color:#fff;border:1px solid #68409a;border-radius:10px;padding:12px;font:inherit}
+.translator-card textarea{min-height:130px;resize:vertical}
+#translationResult{white-space:pre-wrap;overflow-wrap:anywhere;min-height:100px;padding:14px;background:#211631;border:1px solid #39205c;border-radius:10px;margin-top:12px;line-height:1.5}
+.translator-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.translator-actions button{background:#39205c}
+#translateNow{background:#914bdb}
+@media(max-width:600px){#translatorPanel{padding:10px}.translator-card{margin:8px auto;padding:14px}.translator-fields{grid-template-columns:1fr}}
+</style>
+<section id="translatorPanel" hidden aria-label="Translator">
+ <div class="translator-card">
+  <div class="translator-head"><h2>🌐 AI Translator</h2><button id="translatorClose" type="button">✕ बंद करें</button></div>
+  <p style="color:#b9a7ca;font-size:13px">Text लिखो और AI से दूसरी भाषा में अनुवाद करवाओ।</p>
+  <div class="translator-fields">
+   <div><label for="translateFrom">From</label><select id="translateFrom"><option>Auto Detect</option><option>Hindi</option><option>English</option><option>Marathi</option><option>Gujarati</option><option>Bengali</option><option>Tamil</option><option>Telugu</option><option>French</option><option>German</option><option>Spanish</option><option>Japanese</option><option>Arabic</option></select></div>
+   <div><label for="translateTo">To</label><select id="translateTo"><option>English</option><option>Hindi</option><option>Marathi</option><option>Gujarati</option><option>Bengali</option><option>Tamil</option><option>Telugu</option><option>French</option><option>German</option><option>Spanish</option><option>Japanese</option><option>Arabic</option></select></div>
+  </div>
+  <label for="translateInput">Text</label>
+  <textarea id="translateInput" maxlength="4000" placeholder="यहाँ text लिखें..."></textarea>
+  <div class="translator-actions"><button id="translateNow" type="button">Translate</button><button id="translateClear" type="button">Clear</button></div>
+  <p id="translateStatus" role="status" style="color:#b9a7ca;font-size:12px"></p>
+  <label for="translationResult">Translation</label>
+  <div id="translationResult" aria-live="polite">Translation यहाँ दिखाई देगा।</div>
+  <div class="translator-actions"><button id="translateCopy" type="button">Copy Translation</button></div>
+ </div>
+</section>
+
+<script>
+(() => {
+ "use strict";
+ const panel=document.getElementById("translatorPanel");
+ const input=document.getElementById("translateInput");
+ const result=document.getElementById("translationResult");
+ const status=document.getElementById("translateStatus");
+ const from=document.getElementById("translateFrom");
+ const to=document.getElementById("translateTo");
+ const run=document.getElementById("translateNow");
+ document.getElementById("translatorToggle").addEventListener("click",()=>{panel.hidden=false;input.focus();});
+ document.getElementById("translatorClose").addEventListener("click",()=>{panel.hidden=true;});
+ document.getElementById("translateClear").addEventListener("click",()=>{input.value="";result.textContent="Translation यहाँ दिखाई देगा।";status.textContent="";});
+ document.getElementById("translateCopy").addEventListener("click",async()=>{
+  const text=result.textContent;
+  if(!text || text==="Translation यहाँ दिखाई देगा।") return;
+  try{await navigator.clipboard.writeText(text);status.textContent="Translation copied.";}
+  catch(e){status.textContent="Copy नहीं हो पाया। Text select करके copy करें।";}
+ });
+ run.addEventListener("click",async()=>{
+  const source=input.value.trim();
+  if(!source){status.textContent="पहले text लिखें।";return;}
+  if(from.value===to.value){status.textContent="दोनों भाषाएँ अलग चुनें।";return;}
+  run.disabled=true;status.textContent="Translation हो रहा है...";result.textContent="";
+  try{
+   const instruction="You are a careful translation assistant. Translate the user's text from "+from.value+" into "+to.value+". Preserve meaning, tone, names, numbers and formatting. Output only the translation; do not add explanations.";
+   const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[{role:"system",content:instruction},{role:"user",content:source}]})});
+   const raw=await response.text();let data;
+   try{data=JSON.parse(raw);}catch(e){throw new Error("Server का जवाब समझ नहीं आया (HTTP "+response.status+").");}
+   if(!response.ok)throw new Error(data.error||"Translation request failed (HTTP "+response.status+").");
+   if(typeof data.reply!=="string"||!data.reply.trim())throw new Error("Translation खाली मिला।");
+   result.textContent=data.reply.trim();status.textContent="Translation complete.";
+  }catch(error){result.textContent="";status.textContent=error.message||"Translation नहीं हो पाया।";}
+  finally{run.disabled=false;}
+ });
 })();
 </script>
 </body>
