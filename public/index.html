@@ -92,6 +92,22 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
 .image-edit-note{width:100%;margin:0;color:#b9a7ca;font-size:11px;line-height:1.35}
 .empty-gallery{font-size:13px;color:#b9a7ca}
 [hidden]{display:none!important}
+#studyPanel{position:fixed;inset:0;z-index:50;background:#090611;color:#fff;padding:22px;overflow:auto}
+.study-card{max-width:720px;margin:28px auto;background:#160d28;border:1px solid #68409a;border-radius:18px;padding:22px}
+.study-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.study-top h2{margin:0;color:#d9baff}
+#studyPanel select{width:100%;margin:16px 0}
+#studyQuestion{font-size:20px;line-height:1.5;margin:22px 0}
+.study-options{display:grid;gap:10px}
+.study-options button{background:#211631;border:1px solid #68409a;text-align:left;padding:14px}
+.study-options button:disabled{opacity:1}
+.study-options button.correct{border-color:#42c98a;background:#123b2c}
+.study-options button.wrong{border-color:#e56b79;background:#48202b}
+#studyFeedback{min-height:28px;color:#d7c6e8;margin:14px 0}
+.study-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.study-muted{color:#b9a7ca;font-size:13px}
+@media(max-width:600px){#studyPanel{padding:12px}.study-card{margin:10px auto;padding:16px}#studyQuestion{font-size:17px}}
+
 @media(max-width:600px){header{padding:7px 9px;gap:5px}.brand img{width:142px;height:38px}.header-actions{width:auto;flex:1;justify-content:flex-end;gap:4px}.header-actions button{padding:7px 8px;font-size:10px;border-radius:8px}.seo-intro{margin:4px 7px 0;padding:6px 9px}.seo-intro h1{font-size:14px}.seo-intro p{font-size:10px;line-height:1.25}main{padding:5px 8px}#imageTagline{font-size:clamp(14px,4vw,18px);letter-spacing:1px;margin:2px 0 4px}#chat{padding:6px 8px}.msg{max-width:95%;padding:10px 12px;margin:8px 0}#status{padding:4px 8px;font-size:10px}form{gap:5px}form input#prompt{padding:11px 10px;font-size:16px}form button{padding:9px 10px;font-size:12px}#attachImage{font-size:0;padding:9px 10px}#attachImage::first-letter{font-size:15px}#imagePreviewPanel{gap:6px;flex-wrap:wrap}#imagePreviewPanel span{min-width:calc(100% - 85px)}#askAboutImage,#removeImage{font-size:11px;padding:8px 9px}.image-edit-panel{gap:6px;padding:7px}.image-edit-panel input{flex-basis:100%;font-size:16px}.image-edit-panel button{width:100%}#imageGallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -102,11 +118,32 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
   <button id="chatMode" class="mode-btn active" type="button" aria-pressed="true">Chat</button>
   <button id="imageMode" class="mode-btn" type="button" aria-pressed="false">Image बनाएं</button>
   <button id="historyToggle" type="button">Image History</button>
+  <button id="studyModeToggle" class="mode-btn" type="button">📚 Study Mode</button>
   <button id="voiceToggle" class="mode-btn active" type="button" aria-pressed="true">🔊 Voice ON</button>
   <button id="installApp" class="install-btn" type="button">📲 Install App</button>
   <button id="newChat" type="button">+ New Chat</button>
  </div>
 </header>
+<section id="studyPanel" hidden aria-label="Study Mode">
+ <div class="study-card">
+  <div class="study-top"><h2>📚 Study Mode</h2><button id="studyClose" type="button">✕ बंद करें</button></div>
+  <p class="study-muted">Topic चुनो, quiz खेलो और अपना score देखो।</p>
+  <label for="studyTopic">Topic</label>
+  <select id="studyTopic">
+   <option value="cyber">Cybersecurity Basics</option>
+   <option value="computer">Computer Basics</option>
+   <option value="science">Science Basics</option>
+  </select>
+  <div class="study-actions"><button id="studyStart" type="button">Start Quiz</button></div>
+  <div id="studyQuiz" hidden>
+   <p id="studyProgress" class="study-muted"></p>
+   <h3 id="studyQuestion"></h3>
+   <div id="studyOptions" class="study-options"></div>
+   <p id="studyFeedback" aria-live="polite"></p>
+   <div class="study-actions"><button id="studyNext" type="button" disabled>Next</button><button id="studyRestart" type="button">Restart</button></div>
+  </div>
+ </div>
+</section>
 <section class="seo-intro" aria-labelledby="seo-title">
  <h1 id="seo-title">InfoSec AI – AI Chat और Image Generator</h1>
  <p>InfoSec AI पर हिंदी या English में सवाल पूछें, AI chat से मदद लें और उपलब्ध free usage quota के दौरान Realistic, Anime, 3D, Watercolor और अन्य styles में AI images बनाएं। Free usage की सीमा provider के नियमों के अनुसार लागू होती है।</p>
@@ -1029,5 +1066,70 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 })();
 </script>
 
+<script>
+(() => {
+ "use strict";
+ const bank = {
+  cyber: [
+   {q:"किसी account को सुरक्षित रखने के लिए सबसे अच्छा तरीका क्या है?",o:["हर जगह एक ही password","लंबा unique password और MFA","Password दोस्त से share करना","Password को public post करना"],a:1,e:"हर account के लिए अलग मजबूत password और MFA सुरक्षा बढ़ाते हैं।"},
+   {q:"Phishing का सामान्य उद्देश्य क्या होता है?",o:["कंप्यूटर साफ करना","नकली संदेश से निजी जानकारी लेना","Internet तेज करना","Files compress करना"],a:1,e:"Phishing में भरोसेमंद दिखने वाले नकली संदेशों से जानकारी लेने की कोशिश होती है।"},
+   {q:"संदिग्ध email मिले तो क्या करना चाहिए?",o:["तुरंत link खोलना","Attachment डाउनलोड करना","Sender और link को verify करना","सबको forward करना"],a:2,e:"Link या attachment खोलने से पहले sender और असली website verify करो।"},
+   {q:"MFA का मतलब क्या है?",o:["Multi-Factor Authentication","Main File Access","Multiple Fast Apps","Managed Firewall Alert"],a:0,e:"MFA login के लिए password के अलावा एक और verification factor जोड़ता है।"},
+   {q:"Software updates क्यों जरूरी हैं?",o:["केवल रंग बदलने के लिए","Security fixes और सुधार पाने के लिए","Battery खत्म करने के लिए","Files हटाने के लिए"],a:1,e:"Updates में अक्सर ज्ञात सुरक्षा कमजोरियों के fixes शामिल होते हैं।"}
+  ],
+  computer: [
+   {q:"CPU का मुख्य काम क्या है?",o:["निर्देशों को process करना","कागज print करना","Internet देना","आवाज रिकॉर्ड करना"],a:0,e:"CPU कंप्यूटर के निर्देशों को execute और process करता है।"},
+   {q:"RAM किस तरह की memory है?",o:["स्थायी archive","अस्थायी working memory","केवल photo storage","Network cable"],a:1,e:"RAM चालू काम के लिए अस्थायी memory देती है।"},
+   {q:"Operating system का उदाहरण कौन-सा है?",o:["Windows","Keyboard","HDMI cable","Mouse pad"],a:0,e:"Windows एक operating system है।"},
+   {q:"URL किसे कहते हैं?",o:["Web address","Computer fan","File size","Screen type"],a:0,e:"URL किसी web resource का address होता है।"},
+   {q:"Backup क्यों बनाते हैं?",o:["Data की अतिरिक्त copy रखने के लिए","Screen चमकाने के लिए","Internet बंद करने के लिए","Password छोटा करने के लिए"],a:0,e:"Backup से data खोने पर उसे वापस पाने में मदद मिलती है।"}
+  ],
+  science: [
+   {q:"पौधे प्रकाश संश्लेषण में कौन-सी गैस लेते हैं?",o:["Oxygen","Carbon dioxide","Helium","Hydrogen"],a:1,e:"पौधे photosynthesis के दौरान carbon dioxide लेते हैं।"},
+   {q:"पानी का रासायनिक सूत्र क्या है?",o:["CO₂","O₂","H₂O","NaCl"],a:2,e:"पानी का सूत्र H₂O है।"},
+   {q:"पृथ्वी का प्राकृतिक उपग्रह कौन है?",o:["मंगल","चंद्रमा","सूर्य","शुक्र"],a:1,e:"चंद्रमा पृथ्वी का प्राकृतिक उपग्रह है।"},
+   {q:"बल की SI इकाई क्या है?",o:["Joule","Watt","Newton","Volt"],a:2,e:"बल की SI इकाई Newton है।"},
+   {q:"मानव शरीर में रक्त पंप कौन करता है?",o:["फेफड़े","हृदय","यकृत","गुर्दे"],a:1,e:"हृदय रक्त को पूरे शरीर में पंप करता है।"}
+  ]
+ };
+ const panel=document.getElementById("studyPanel"), toggle=document.getElementById("studyModeToggle");
+ const topic=document.getElementById("studyTopic"), start=document.getElementById("studyStart");
+ const quiz=document.getElementById("studyQuiz"), progress=document.getElementById("studyProgress");
+ const question=document.getElementById("studyQuestion"), options=document.getElementById("studyOptions");
+ const feedback=document.getElementById("studyFeedback"), next=document.getElementById("studyNext");
+ const restart=document.getElementById("studyRestart");
+ let questions=[], index=0, score=0, answered=false;
+ function begin(){questions=bank[topic.value];index=0;score=0;quiz.hidden=false;show();}
+ function show(){
+  answered=false;next.disabled=true;feedback.textContent="";
+  progress.textContent="Question "+(index+1)+" / "+questions.length+" • Score: "+score;
+  question.textContent=questions[index].q;options.innerHTML="";
+  questions[index].o.forEach((choice,i)=>{
+   const b=document.createElement("button");b.type="button";b.textContent=String.fromCharCode(65+i)+". "+choice;
+   b.addEventListener("click",()=>choose(i));options.appendChild(b);
+  });
+ }
+ function choose(choice){
+  if(answered)return;answered=true;
+  const q=questions[index], buttons=[...options.children];
+  buttons.forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add("correct");if(i===choice&&i!==q.a)b.classList.add("wrong");});
+  if(choice===q.a){score++;feedback.textContent="✓ सही जवाब! "+q.e;}
+  else feedback.textContent="सही जवाब: "+q.o[q.a]+". "+q.e;
+  progress.textContent="Question "+(index+1)+" / "+questions.length+" • Score: "+score;
+  next.disabled=false;next.textContent=index===questions.length-1?"Result देखें":"Next";
+ }
+ function advance(){
+  if(!answered)return;
+  if(index<questions.length-1){index++;show();return;}
+  question.textContent="Quiz पूरा हुआ!";options.innerHTML="";
+  progress.textContent="Final Score: "+score+" / "+questions.length;
+  feedback.textContent=score===questions.length?"शानदार! सभी जवाब सही हैं।": "अच्छी कोशिश! Restart दबाकर फिर अभ्यास करो।";
+  next.disabled=true;next.textContent="Completed";
+ }
+ toggle.addEventListener("click",()=>{panel.hidden=false;});
+ document.getElementById("studyClose").addEventListener("click",()=>{panel.hidden=true;});
+ start.addEventListener("click",begin);restart.addEventListener("click",begin);next.addEventListener("click",advance);
+})();
+</script>
 </body>
 </html>
