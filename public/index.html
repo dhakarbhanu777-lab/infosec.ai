@@ -47,8 +47,8 @@ h2{margin:0;color:#bd83ff}
 .deep-modes[open] summary{background:#503078;border-color:#bd83ff}
 .deep-modes-menu{position:absolute;top:calc(100% + 7px);left:0;z-index:100;min-width:180px;padding:8px;display:grid;gap:7px;background:#160d28;border:1px solid #68409a;border-radius:12px;box-shadow:0 12px 30px #0009}
 .deep-modes-menu button{width:100%;text-align:left;white-space:nowrap}
-.profile-corner{margin-left:auto}
-@media(max-width:600px){.deep-modes summary{padding:7px 8px;font-size:10px}.deep-modes-menu{left:auto;right:0;min-width:165px}.profile-corner{margin-left:auto}}
+.profile-corner{margin-left:0}.profile-icon{width:42px;height:42px;padding:0;font-size:20px;display:grid;place-items:center;flex:0 0 42px}
+@media(max-width:600px){.deep-modes summary{padding:7px 8px;font-size:10px}.deep-modes-menu{left:auto;right:0;min-width:165px}.profile-icon{width:34px;height:34px;flex-basis:34px;font-size:17px}}
 
 .install-btn{background:#185c82;border:1px solid #36bce5}
 button{padding:11px 14px;border:0;border-radius:10px;background:var(--primary);color:#fff;font-weight:bold;cursor:pointer}
@@ -126,7 +126,16 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
  <a class="brand" href="/" aria-label="InfoSec AI Home"><img src="/infosec-logo.svg" alt="InfoSec AI official logo" width="520" height="124" fetchpriority="high"></a>
  <div class="header-actions">
   <button id="chatMode" class="mode-btn active" type="button" aria-pressed="true">Chat</button>
+  <button id="newChat" type="button">+ New Chat</button>
   <button id="imageMode" class="mode-btn" type="button" aria-pressed="false">Image बनाएं</button>
+  <details id="learningModes" class="deep-modes">
+   <summary>📚 Learning Mode</summary>
+   <div class="deep-modes-menu">
+    <button id="studyModeToggle" class="mode-btn" type="button">📚 Study Mode</button>
+    <button id="cyberLabToggle" class="mode-btn" type="button">🛡️ Cyber Lab</button>
+   </div>
+  </details>
+  <button id="installApp" class="install-btn" type="button">📲 Install App</button>
   <details id="deepModes" class="deep-modes">
    <summary>⚡ Deep Modes</summary>
    <div class="deep-modes-menu">
@@ -135,11 +144,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
     <button id="voiceToggle" class="mode-btn active" type="button" aria-pressed="true">🔊 Voice ON</button>
    </div>
   </details>
-  <button id="studyModeToggle" class="mode-btn" type="button">📚 Study Mode</button>
-  <button id="cyberLabToggle" class="mode-btn" type="button">🛡️ Cyber Lab</button>
-  <button id="installApp" class="install-btn" type="button">📲 Install App</button>
-  <button id="newChat" type="button">+ New Chat</button>
-  <button id="profileToggle" class="mode-btn profile-corner" type="button">👤 Profile</button>
+  <button id="profileToggle" class="mode-btn profile-corner profile-icon" type="button" title="Profile" aria-label="Profile">👤</button>
  </div>
 </header>
 <section id="studyPanel" hidden aria-label="Study Mode">
