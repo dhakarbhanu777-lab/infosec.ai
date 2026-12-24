@@ -145,7 +145,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
  </div>
  <form id="form">
   <button id="attachImage" type="button" title="Chat में तस्वीर जोड़ें">📎 Image</button>
-  <button id="voiceInput" type="button" title="बोलकर सवाल पूछें">🎤</button>
+  <button id="voiceInput" type="button" title="बोलकर सवाल पूछें" aria-label="Voice input"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2l2-5 4 10 4-10 3 5h5"/></svg></button>
   <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
   <input id="prompt" placeholder="अपना सवाल लिखें..." autocomplete="off" maxlength="4000">
   <button id="send" type="submit">Send</button>
@@ -983,7 +983,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 
   recognition.onstart = () => {
     listening = true;
-    micButton.textContent = "⏹️";
+    micButton.innerHTML = '<span aria-hidden="true" style="font-size:20px;line-height:1">■</span>';
     micButton.title = "सुनना बंद करें";
     status.textContent = "सुन रहा हूँ... अब बोलो।";
   };
@@ -1008,7 +1008,7 @@ if ("serviceWorker" in navigator && location.protocol === "https:") {
 
   recognition.onend = () => {
     listening = false;
-    micButton.textContent = "🎤";
+    micButton.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2l2-5 4 10 4-10 3 5h5"/></svg>';
     micButton.title = "बोलकर सवाल पूछें";
   };
 
