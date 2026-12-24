@@ -192,6 +192,8 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
    <option value="pixel">Pixel Art</option>
    <option value="digital">Digital Illustration</option>
   </select>
+  <button id="promptEnhance" type="button">✨ Prompt Enhance</button>
+  <span id="promptEnhanceStatus" class="study-muted" aria-live="polite"></span>
  </div>
  <section id="imageHistoryPanel" hidden aria-label="Image History">
   <div class="panel-head">
@@ -234,6 +236,8 @@ const chatMode = document.getElementById("chatMode");
 const imageMode = document.getElementById("imageMode");
 const imageControls = document.getElementById("imageControls");
 const imageStyle = document.getElementById("imageStyle");
+const promptEnhanceButton = document.getElementById("promptEnhance");
+const promptEnhanceStatus = document.getElementById("promptEnhanceStatus");
 const historyToggle = document.getElementById("historyToggle");
 const imageHistoryPanel = document.getElementById("imageHistoryPanel");
 const imageGallery = document.getElementById("imageGallery");
@@ -867,6 +871,30 @@ async function readJsonResponse(response) {
   }
   return data;
 }
+
+promptEnhanceButton.addEventListener("click", () => {
+  const source = input.value.trim();
+  if (!source) {
+    promptEnhanceStatus.textContent = "पहले Image prompt लिखें।";
+    input.focus();
+    return;
+  }
+  const styleGuides = {
+    realistic: "photorealistic details, natural textures, realistic lighting",
+    anime: "polished anime illustration, expressive linework, cohesive colors",
+    "3d": "high quality 3D render, detailed materials, clean geometry",
+    watercolor: "watercolor pigment texture, soft brushwork, artistic paper grain",
+    cyberpunk: "cinematic cyberpunk atmosphere, controlled neon lighting, rich contrast",
+    pixel: "crisp pixel clusters, consistent pixel scale, limited color palette",
+    digital: "professional digital illustration, refined details, clear visual hierarchy"
+  };
+  const guide = styleGuides[imageStyle.value] || styleGuides.realistic;
+  input.value = ("Create a clear, well-composed image. Main subject: " + source +
+    ". Art direction: " + guide +
+    ". Keep the main subject prominent, use balanced composition, coherent perspective, readable details, and consistent lighting. Avoid random text, watermarks, duplicated objects, and visual clutter.").slice(0, 3900);
+  promptEnhanceStatus.textContent = "Prompt बेहतर किया गया है। चाहें तो edit करके Send दबाएँ।";
+  input.focus();
+});
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
