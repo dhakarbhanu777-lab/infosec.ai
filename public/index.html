@@ -121,6 +121,7 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
   <button id="translatorToggle" class="mode-btn" type="button">🌐 Translator</button>
   <button id="profileToggle" class="mode-btn" type="button">👤 Profile</button>
   <button id="studyModeToggle" class="mode-btn" type="button">📚 Study Mode</button>
+  <button id="cyberLabToggle" class="mode-btn" type="button">🛡️ Cyber Lab</button>
   <button id="voiceToggle" class="mode-btn active" type="button" aria-pressed="true">🔊 Voice ON</button>
   <button id="installApp" class="install-btn" type="button">📲 Install App</button>
   <button id="newChat" type="button">+ New Chat</button>
@@ -143,6 +144,34 @@ select{padding:10px 12px;border-radius:9px;border:1px solid #68409a;background:#
    <div id="studyOptions" class="study-options"></div>
    <p id="studyFeedback" aria-live="polite"></p>
    <div class="study-actions"><button id="studyNext" type="button" disabled>Next</button><button id="studyRestart" type="button">Restart</button></div>
+  </div>
+ </div>
+</section>
+<section id="cyberLabPanel" hidden aria-label="Cybersecurity Learning Lab">
+ <div class="cyber-card">
+  <div class="cyber-head"><div><h2>🛡️ Cybersecurity Learning Lab</h2><p class="cyber-muted">सुरक्षित और जिम्मेदार तरीके से cybersecurity सीखें।</p></div><button id="cyberLabClose" type="button">✕ बंद करें</button></div>
+  <div class="cyber-notice">यह beginner learning area है। यहाँ केवल सुरक्षा, जागरूकता और बचाव के तरीके सिखाए जाते हैं।</div>
+  <div class="cyber-lessons">
+   <article class="cyber-lesson"><h3>🔐 मजबूत Passwords</h3><p>हर account के लिए अलग और लंबा password रखें। नाम, जन्मतिथि या आसान क्रम जैसे अनुमान लगाए जा सकने वाले passwords से बचें। Password manager का उपयोग मददगार हो सकता है।</p><ul><li>Passwords किसी के साथ share न करें।</li><li>जहाँ संभव हो, MFA चालू करें।</li></ul></article>
+   <article class="cyber-lesson"><h3>🎣 Phishing पहचानें</h3><p>Phishing संदेश नकली email, SMS या website के जरिए भरोसा जीतकर जानकारी लेने की कोशिश करते हैं।</p><ul><li>Sender का पूरा address जाँचें।</li><li>अचानक आए links और attachments से सावधान रहें।</li><li>संदेश की पुष्टि आधिकारिक app या website से करें।</li></ul></article>
+   <article class="cyber-lesson"><h3>🛡️ MFA और Account Security</h3><p>Multi-Factor Authentication login में password के अलावा एक अतिरिक्त verification step जोड़ता है। इससे password पता चलने पर भी account को अतिरिक्त सुरक्षा मिलती है।</p><ul><li>Authenticator app या passkey जैसे उपलब्ध सुरक्षित विकल्प चुनें।</li><li>Login approval request तभी स्वीकारें जब आपने खुद login शुरू किया हो।</li></ul></article>
+   <article class="cyber-lesson"><h3>🔄 Updates और Backups</h3><p>Operating system, browser और apps को update रखें। जरूरी files की backup copy अलग सुरक्षित जगह पर रखें और समय-समय पर जाँचें कि backup काम करता है।</p></article>
+   <article class="cyber-lesson"><h3>🚨 संदिग्ध घटना की Reporting</h3><p>अगर कोई संदिग्ध link खुल गया हो या account में अनजान activity दिखे, तो तुरंत किसी भरोसेमंद वयस्क या अपने संगठन के IT support को बताएं। प्रभावित account को आधिकारिक तरीके से सुरक्षित करें और सबूत जैसे संदेश या तारीख सुरक्षित रखें।</p></article>
+  </div>
+  <div class="cyber-check"><h3>✅ Safety Checklist</h3>
+   <label><input type="checkbox"> हर account का अलग password है</label>
+   <label><input type="checkbox"> जरूरी accounts पर MFA चालू है</label>
+   <label><input type="checkbox"> Device और apps updated हैं</label>
+   <label><input type="checkbox"> जरूरी files का backup है</label>
+   <label><input type="checkbox"> Unknown links और attachments verify करता/करती हूँ</label>
+  </div>
+  <div class="cyber-quiz"><h3>🧠 Knowledge Check</h3><p id="cyberQuestion">संदिग्ध email में क्या करना सबसे सुरक्षित है?</p>
+   <div id="cyberOptions" class="cyber-options">
+    <button type="button" data-answer="0">तुरंत link खोलना</button>
+    <button type="button" data-answer="1">Sender और link को verify करना</button>
+    <button type="button" data-answer="0">Password reply में भेजना</button>
+   </div><p id="cyberFeedback" role="status" class="cyber-muted"></p>
+   <button id="cyberNext" type="button" disabled>अगला सवाल</button>
   </div>
  </div>
 </section>
@@ -1233,5 +1262,36 @@ window.infoSecProfileInstruction=()=>{const a=[];if(profile.name)a.push("The use
 toggle.addEventListener("click",()=>{load();status.textContent="";panel.hidden=false;});document.getElementById("profileClose").addEventListener("click",()=>panel.hidden=true);document.getElementById("profileSave").addEventListener("click",save);
 document.getElementById("profileReset").addEventListener("click",()=>{profile={name:"",language:"auto"};try{localStorage.removeItem(KEY);}catch(e){}load();toggle.textContent="👤 Profile";status.textContent="Settings reset हो गईं।";});if(profile.name)toggle.textContent="👤 "+profile.name;
 })();</script>
+
+<style>
+#cyberLabPanel{position:fixed;inset:0;z-index:80;background:#090611;color:#fff;padding:16px;overflow:auto}
+.cyber-card{max-width:850px;margin:10px auto;background:#160d28;border:1px solid #68409a;border-radius:16px;padding:20px}
+.cyber-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.cyber-head h2{color:#d9baff}.cyber-muted{color:#b9a7ca;font-size:13px;line-height:1.5}
+.cyber-notice{background:#211631;border:1px solid #68409a;border-radius:10px;padding:12px;color:#e5d8f3;font-size:13px;margin:14px 0}
+.cyber-lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.cyber-lesson{background:#211631;border:1px solid #39205c;border-radius:12px;padding:14px}.cyber-lesson h3{margin:0 0 8px;color:#d9baff}.cyber-lesson p,.cyber-lesson li{font-size:13px;line-height:1.5;color:#e5d8f3}.cyber-lesson ul{padding-left:20px}
+.cyber-check,.cyber-quiz{margin-top:16px;padding:15px;background:#211631;border:1px solid #68409a;border-radius:12px}.cyber-check h3,.cyber-quiz h3{margin-top:0;color:#d9baff}
+.cyber-check label{display:flex;gap:9px;align-items:center;margin:10px 0;font-size:13px}.cyber-check input{flex:0 0 auto;width:17px;height:17px;accent-color:#914bdb}
+.cyber-options{display:grid;gap:8px}.cyber-options button{text-align:left;background:#302044;border:1px solid #68409a}.cyber-options button:disabled{opacity:1}.cyber-options button.correct{background:#123b2c;border-color:#42c98a}.cyber-options button.wrong{background:#48202b;border-color:#e56b79}
+@media(max-width:600px){#cyberLabPanel{padding:8px}.cyber-card{padding:13px;margin:3px auto}.cyber-lesson{padding:12px}}
+</style>
+<script>
+(()=>{
+ const panel=document.getElementById("cyberLabPanel");
+ document.getElementById("cyberLabToggle").addEventListener("click",()=>panel.hidden=false);
+ document.getElementById("cyberLabClose").addEventListener("click",()=>panel.hidden=true);
+ const questions=[
+  {q:"संदिग्ध email में क्या करना सबसे सुरक्षित है?",o:["तुरंत link खोलना","Sender और link को verify करना","Password reply में भेजना"],a:1,e:"पहले sender और destination को स्वतंत्र रूप से verify करें।"},
+  {q:"MFA account को कैसे सुरक्षित करता है?",o:["एक अतिरिक्त verification step जोड़कर","Password सबको भेजकर","Updates बंद करके"],a:0,e:"MFA password के अलावा एक और verification factor जोड़ता है।"},
+  {q:"Software updates क्यों install करने चाहिए?",o:["केवल wallpaper बदलने के लिए","Security fixes पाने के लिए","सभी backups हटाने के लिए"],a:1,e:"Updates में सुरक्षा सुधार और ज्ञात समस्याओं के fixes हो सकते हैं।"},
+  {q:"अगर account में अनजान activity दिखे तो क्या करें?",o:["अनदेखा करें","किसी भरोसेमंद वयस्क या IT support को बताएं और account सुरक्षित करें","संदिग्ध संदेश आगे भेजें"],a:1,e:"जल्दी report करें और account के आधिकारिक security steps अपनाएँ।"}
+ ];
+ let index=0,answered=false;
+ const q=document.getElementById("cyberQuestion"),opts=document.getElementById("cyberOptions"),feedback=document.getElementById("cyberFeedback"),next=document.getElementById("cyberNext");
+ function show(){answered=false;next.disabled=true;q.textContent=questions[index].q;feedback.textContent="";opts.innerHTML="";questions[index].o.forEach((v,i)=>{const b=document.createElement("button");b.type="button";b.textContent=v;b.addEventListener("click",()=>choose(i));opts.appendChild(b);});}
+ function choose(i){if(answered)return;answered=true;const item=questions[index];[...opts.children].forEach((b,j)=>{b.disabled=true;if(j===item.a)b.classList.add("correct");if(j===i&&i!==item.a)b.classList.add("wrong");});feedback.textContent=(i===item.a?"✓ सही! ":"सही जवाब: "+item.o[item.a]+". ")+item.e;next.disabled=false;next.textContent=index===questions.length-1?"फिर से शुरू करें":"अगला सवाल";}
+ next.addEventListener("click",()=>{index=index===questions.length-1?0:index+1;show();});show();
+})();
+</script>
 </body>
 </html>
